@@ -15,6 +15,7 @@ import { BlockCopyButtons } from "../BlockCopyButtons";
 import { CursorMenu } from "./CursorMenu";
 import { NoteToolbar } from "./NoteToolbar";
 import { EditorContent } from "@tiptap/react";
+import { useDocumentSurfaceStore, useVaultTrustStore, useWorkspaceUiStore } from "../../state/editorSurface";
 
 export interface EditorPanelProps {
   active: ScratchTab;
@@ -83,15 +84,31 @@ export interface EditorPanelProps {
   formatBar?: React.ReactNode;
 }
 
-export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCount, activeId, activeIsPinned, activeIsProtected, activeReadingTime, activeWordCount, analyze, b, bidiMode, canScrollDown, canScrollUp, contextMenu, copied, detectedDir, enablePredictions, ghostCompletion, handleAddToDictionary, handleApplySuggestion, handleCopy, handleIgnoreWord, handleOpenRevisions, handleProofread, handleRephrase, handleSaveNote, handleSaveSecret, handleSmartSplitParagraphs, handleUndoRephrase, hasSecret, highlightColor, noteFontSize, noteOverflows, onContextMenu, onKeyDown, openCompare, openRescue, recordSnapshot, rephraseUndo, scrollEditor, setContent, setContextMenu, setGhostCompletion, setProtectConfirmInput, setProtectError, setProtectModal, setSlashOpen, setStyle, settings, shellRef, slashOpen, spellRects, statusMsg, style, t, tabs, tiptap, togglePin, togglePredictions, triggerAutocomplete, formatBar }: EditorPanelProps) {
+export function EditorPanel() {
+  const surface = useDocumentSurfaceStore((s) => s.data);
+  const ui = useWorkspaceUiStore((s) => s.data);
+  const trust = useVaultTrustStore((s) => s.data);
+  const ready = surface && ui && trust ? { ...surface, ...ui, ...trust } : null;
   // Quoted/fenced blocks of this note (rich blockquotes first, then any
   // `>`/`"""` lines kept as plain text), for one-click prompt copies.
   const copyBlocks = useMemo(() => {
-    const html = active?.content || "";
+    const html = ready?.active?.content || "";
     const fromHtml = extractCopyBlocksFromHtml(html);
     return fromHtml.length ? fromHtml : extractCopyBlocks(htmlToPlainText(html));
-  }, [active?.content]);
+  }, [ready?.active?.content]);
   const editorWrapRef = useRef<HTMLDivElement>(null);
+  if (!ready) return null;
+  const {
+    active, appPicker, handleSaveToApp, activeCharCount, activeId, activeIsPinned, activeIsProtected,
+    activeReadingTime, activeWordCount, analyze, b, bidiMode, canScrollDown, canScrollUp, contextMenu,
+    copied, detectedDir, enablePredictions, ghostCompletion, handleAddToDictionary, handleApplySuggestion,
+    handleCopy, handleIgnoreWord, handleOpenRevisions, handleProofread, handleRephrase, handleSaveNote,
+    handleSaveSecret, handleSmartSplitParagraphs, handleUndoRephrase, hasSecret, highlightColor, noteFontSize,
+    noteOverflows, onContextMenu, onKeyDown, openCompare, openRescue, recordSnapshot, rephraseUndo, scrollEditor,
+    setContent, setContextMenu, setGhostCompletion, setProtectConfirmInput, setProtectError, setProtectModal,
+    setSlashOpen, setStyle, settings, shellRef, slashOpen, spellRects, statusMsg, style, t, tabs, tiptap,
+    togglePin, togglePredictions, triggerAutocomplete, formatBar,
+  } = ready;
   const noteActions = (
     <NoteToolbar
       appPicker={appPicker}

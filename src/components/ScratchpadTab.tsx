@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { X, RotateCcw, AlertTriangle } from "lucide-react";
 import { Settings, RewriteStyle, Detection, Busy, ScratchTab, NoteBidiMode, type AnalyzeCandidate } from "../types";
 import { getTranslation } from "../utils/i18n";
@@ -12,6 +12,7 @@ import { smartFormatParagraphs, uid, loadTabs } from "./scratchpad/noteTabs";
 import { detectBaseDir, safeGetHTML } from "./scratchpad/domText";
 import { NoteTabStrip } from "./scratchpad/NoteTabStrip";
 import { EditorPanel } from "./scratchpad/EditorPanel";
+import { useDocumentSurfaceStore, useVaultTrustStore, useWorkspaceUiStore } from "../state/editorSurface";
 import { FormattingToolbar } from "./scratchpad/FormattingToolbar";
 import { ArchiveSection } from "./scratchpad/ArchiveSection";
 import { ArchivedNotePreview } from "./scratchpad/ArchivedNotePreview";
@@ -416,6 +417,58 @@ export const ScratchpadTab: React.FC<{ settings: Settings | null }> = ({ setting
   const activeWordCount = useMemo(() => activePlainText.trim().split(/\s+/).filter(Boolean).length, [activePlainText]);
   const activeReadingTime = Math.max(1, Math.ceil(activeWordCount / 200));
 
+  useLayoutEffect(() => {
+    const formatBar = (
+      <FormattingToolbar
+        bidiMode={bidiMode}
+        canScrollDown={canScrollDown}
+        canScrollUp={canScrollUp}
+        detectedDir={detectedDir}
+        execFormat={execFormat}
+        highlightColor={highlightColor}
+        historyRedo={historyRedo}
+        historyUndo={historyUndo}
+        noteOverflows={noteOverflows}
+        pastePlain={pastePlain}
+        scrollEditor={scrollEditor}
+        setBidiMode={setBidiMode}
+        setHighlightColor={setHighlightColor}
+        setPastePlain={setPastePlain}
+        setShowHighlightPicker={setShowHighlightPicker}
+        setShowTextColorPicker={setShowTextColorPicker}
+        setTextColor={setTextColor}
+        showHighlightPicker={showHighlightPicker}
+        showTextColorPicker={showTextColorPicker}
+        t={t}
+        textColor={textColor}
+        tiptap={tiptap}
+        toolbarRef={toolbarRef}
+      />
+    );
+    useDocumentSurfaceStore.getState().publish({
+      active, activeCharCount, activeId, activeReadingTime, activeWordCount, bidiMode, detectedDir,
+      highlightColor, noteFontSize, onContextMenu, onKeyDown, scrollEditor, setContent, settings,
+      shellRef, spellRects, statusMsg, t, tabs, tiptap,
+    });
+    useWorkspaceUiStore.getState().publish({
+      appPicker: <NoteAppPicker app={active?.app} apps={appNames} onChange={setActiveApp} t={t} />,
+      analyze, b, canScrollDown, canScrollUp, contextMenu, copied, enablePredictions, formatBar,
+      ghostCompletion, handleAddToDictionary, handleApplySuggestion, handleCopy, handleIgnoreWord,
+      handleOpenRevisions, handleProofread, handleRephrase, handleSaveNote, handleSaveSecret: openSaveToApp,
+      handleSaveToApp: saveNoteToApp, handleSmartSplitParagraphs, handleUndoRephrase, hasSecret, noteOverflows,
+      openCompare, openRescue, recordSnapshot, rephraseUndo, setContextMenu, setGhostCompletion, setSlashOpen,
+      setStyle, slashOpen, style, togglePredictions, triggerAutocomplete,
+    });
+    useVaultTrustStore.getState().publish({
+      activeIsPinned, activeIsProtected, setProtectConfirmInput, setProtectError, setProtectModal, togglePin,
+    });
+  });
+  useEffect(() => () => {
+    useDocumentSurfaceStore.getState().clear();
+    useWorkspaceUiStore.getState().clear();
+    useVaultTrustStore.getState().clear();
+  }, []);
+
     return (
     <div ref={scratchRootRef} className="space-y-4">
       <NoteTabStrip
@@ -466,94 +519,7 @@ export const ScratchpadTab: React.FC<{ settings: Settings | null }> = ({ setting
         className="rounded-2xl p-4 space-y-3"
         style={{ background: "var(--bg-surface)", border: "1px solid var(--border)" }}
       >
-        <EditorPanel
-          active={active}
-          appPicker={<NoteAppPicker app={active?.app} apps={appNames} onChange={setActiveApp} t={t} />}
-          handleSaveToApp={saveNoteToApp}
-          activeCharCount={activeCharCount}
-          activeId={activeId}
-          activeIsPinned={activeIsPinned}
-          activeIsProtected={activeIsProtected}
-          activeReadingTime={activeReadingTime}
-          activeWordCount={activeWordCount}
-          analyze={analyze}
-          b={b}
-          bidiMode={bidiMode}
-          canScrollDown={canScrollDown}
-          canScrollUp={canScrollUp}
-          contextMenu={contextMenu}
-          copied={copied}
-          detectedDir={detectedDir}
-          enablePredictions={enablePredictions}
-          ghostCompletion={ghostCompletion}
-          handleAddToDictionary={handleAddToDictionary}
-          handleApplySuggestion={handleApplySuggestion}
-          handleCopy={handleCopy}
-          handleIgnoreWord={handleIgnoreWord}
-          handleOpenRevisions={handleOpenRevisions}
-          handleProofread={handleProofread}
-          handleRephrase={handleRephrase}
-          handleSaveNote={handleSaveNote}
-          handleSaveSecret={openSaveToApp}
-          handleSmartSplitParagraphs={handleSmartSplitParagraphs}
-          handleUndoRephrase={handleUndoRephrase}
-          hasSecret={hasSecret}
-          highlightColor={highlightColor}
-          noteFontSize={noteFontSize}
-          noteOverflows={noteOverflows}
-          onContextMenu={onContextMenu}
-          onKeyDown={onKeyDown}
-          openCompare={openCompare}
-          openRescue={openRescue}
-          recordSnapshot={recordSnapshot}
-          rephraseUndo={rephraseUndo}
-          scrollEditor={scrollEditor}
-          setContent={setContent}
-          setContextMenu={setContextMenu}
-          setGhostCompletion={setGhostCompletion}
-          setProtectConfirmInput={setProtectConfirmInput}
-          setProtectError={setProtectError}
-          setProtectModal={setProtectModal}
-          setSlashOpen={setSlashOpen}
-          setStyle={setStyle}
-          settings={settings}
-          shellRef={shellRef}
-          slashOpen={slashOpen}
-          spellRects={spellRects}
-          statusMsg={statusMsg}
-          style={style}
-          t={t}
-          tabs={tabs}
-          tiptap={tiptap}
-          togglePin={togglePin}
-          togglePredictions={togglePredictions}
-          triggerAutocomplete={triggerAutocomplete}
-          formatBar={<FormattingToolbar
-          bidiMode={bidiMode}
-          canScrollDown={canScrollDown}
-          canScrollUp={canScrollUp}
-          detectedDir={detectedDir}
-          execFormat={execFormat}
-          highlightColor={highlightColor}
-          historyRedo={historyRedo}
-          historyUndo={historyUndo}
-          noteOverflows={noteOverflows}
-          pastePlain={pastePlain}
-          scrollEditor={scrollEditor}
-          setBidiMode={setBidiMode}
-          setHighlightColor={setHighlightColor}
-          setPastePlain={setPastePlain}
-          setShowHighlightPicker={setShowHighlightPicker}
-          setShowTextColorPicker={setShowTextColorPicker}
-          setTextColor={setTextColor}
-          showHighlightPicker={showHighlightPicker}
-          showTextColorPicker={showTextColorPicker}
-          t={t}
-          textColor={textColor}
-          tiptap={tiptap}
-          toolbarRef={toolbarRef}
-        />}
-        />
+        <EditorPanel />
 
         {saveToApp && (
           <SaveToAppDialog
