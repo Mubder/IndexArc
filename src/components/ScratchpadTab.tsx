@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { X, RotateCcw } from "lucide-react";
+import { X, RotateCcw, AlertTriangle } from "lucide-react";
 import { Settings, RewriteStyle, Detection, Busy, ScratchTab, NoteBidiMode, type AnalyzeCandidate } from "../types";
 import { getTranslation } from "../utils/i18n";
 import { fill } from "./home/DashboardCards";
@@ -448,7 +448,7 @@ export const ScratchpadTab: React.FC<{ settings: Settings | null }> = ({ setting
           className="rounded-2xl px-4 py-3 flex items-center gap-3 text-xs font-semibold"
           style={{ background: "rgba(248,113,113,0.15)", border: "1px solid rgba(248,113,113,0.45)", color: "#fca5a5" }}
         >
-          <span className="text-base leading-none">⚠</span>
+          <AlertTriangle className="w-4 h-4 shrink-0" strokeWidth={1.75} />
           <span className="flex-1">{t("scratchpad_save_failed")}</span>
           <button
             type="button"

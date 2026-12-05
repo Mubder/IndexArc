@@ -4,7 +4,7 @@ import type { TranslationDict } from "../../utils/i18n";
 import { fill } from "../home/DashboardCards";
 import type { Editor } from "@tiptap/react";
 import type { SpellRect } from "./domText";
-import { Loader2, Sparkles, Zap, Bold, Italic, Underline, Highlighter, BookPlus, EyeOff, ArrowUp, ArrowDown } from "lucide-react";
+import { Loader2, Sparkles, Zap, Bold, Italic, Underline, Highlighter, BookPlus, EyeOff, ArrowUp, ArrowDown, Pin, PinOff, Lock, Shield, Quote, X } from "lucide-react";
 import { htmlToPlainText } from "../../lib/noteHtml";
 import { RewriteStyle } from "../../types";
 import React, { useMemo, useRef } from "react";
@@ -191,7 +191,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                     <button type="button" onClick={() => { const from = tiptap.state.selection.from; tiptap.chain().focus().deleteRange({ from: from - 1, to: from }).toggleHeading({ level: 1 }).run(); setSlashOpen(false); }} className="text-left px-2 py-1.5 rounded-lg hover:bg-accent-bg text-xs flex items-center gap-2" style={{ color: "var(--text)" }}><span className="font-bold">H1</span> {t("slash_heading_1")}</button>
                     <button type="button" onClick={() => { const from = tiptap.state.selection.from; tiptap.chain().focus().deleteRange({ from: from - 1, to: from }).toggleHeading({ level: 2 }).run(); setSlashOpen(false); }} className="text-left px-2 py-1.5 rounded-lg hover:bg-accent-bg text-xs flex items-center gap-2" style={{ color: "var(--text)" }}><span className="font-bold">H2</span> {t("slash_heading_2")}</button>
                     <button type="button" onClick={() => { const from = tiptap.state.selection.from; tiptap.chain().focus().deleteRange({ from: from - 1, to: from }).toggleBulletList().run(); setSlashOpen(false); }} className="text-left px-2 py-1.5 rounded-lg hover:bg-accent-bg text-xs" style={{ color: "var(--text)" }}>• {t("slash_bullet_list")}</button>
-                    <button type="button" onClick={() => { const from = tiptap.state.selection.from; tiptap.chain().focus().deleteRange({ from: from - 1, to: from }).toggleBlockquote().run(); setSlashOpen(false); }} className="text-left px-2 py-1.5 rounded-lg hover:bg-accent-bg text-xs" style={{ color: "var(--text)" }}>❝ {t("slash_quote")}</button>
+                    <button type="button" onClick={() => { const from = tiptap.state.selection.from; tiptap.chain().focus().deleteRange({ from: from - 1, to: from }).toggleBlockquote().run(); setSlashOpen(false); }} className="text-left px-2 py-1.5 rounded-lg hover:bg-accent-bg text-xs flex items-center gap-2" style={{ color: "var(--text)" }}><Quote className="w-3.5 h-3.5" strokeWidth={1.75} /> {t("slash_quote")}</button>
                   </div>
                 )}
               </div>
@@ -273,7 +273,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                   title={t("dismiss_btn")}
                   aria-label={t("dismiss_btn")}
                 >
-                  ✕
+                  <X className="w-3.5 h-3.5" strokeWidth={1.75} />
                 </button>
               </div>
             )}
@@ -292,7 +292,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
               >
                 <div className="px-2 py-1 font-semibold text-muted border-b border-border flex items-center justify-between">
                   <span>{t("spell_label")}: <strong className="text-white">{contextMenu.word}</strong></span>
-                  <button onClick={() => setContextMenu(null)} className="opacity-60 hover:opacity-100" aria-label={t("close_btn")}>✕</button>
+                  <button onClick={() => setContextMenu(null)} className="opacity-60 hover:opacity-100" aria-label={t("close_btn")}><X className="w-3.5 h-3.5" strokeWidth={1.75} /></button>
                 </div>
 
                 {contextMenu.loading ? (
@@ -409,7 +409,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                   border: "1px solid " + (activeIsPinned ? "var(--border-glow)" : "var(--border)"),
                 }}
               >
-                {activeIsPinned ? "📌" : "📍"} {activeIsPinned ? (t("pin_pinned" as any) || "Pinned") : (t("pin_pin" as any) || "Pin")}
+                {activeIsPinned ? <Pin className="w-3 h-3" strokeWidth={1.75} /> : <PinOff className="w-3 h-3" strokeWidth={1.75} />} {activeIsPinned ? (t("pin_pinned" as any) || "Pinned") : (t("pin_pin" as any) || "Pin")}
               </button>
               <button
                 onClick={() => {
@@ -425,7 +425,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                   border: "1px solid " + (activeIsProtected ? "rgba(248,113,113,0.4)" : "var(--border)"),
                 }}
               >
-                {activeIsProtected ? "🔒" : "🛡️"} {activeIsProtected ? (t("protect_protected" as any) || "Protected") : (t("protect_protect" as any) || "Protect")}
+                {activeIsProtected ? <Lock className="w-3 h-3" strokeWidth={1.75} /> : <Shield className="w-3 h-3" strokeWidth={1.75} />} {activeIsProtected ? (t("protect_protected" as any) || "Protected") : (t("protect_protect" as any) || "Protect")}
               </button>
             </div>
           </div>

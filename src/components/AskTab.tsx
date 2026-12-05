@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from "react";
 import { copyTextToClipboard } from "../lib/clipboard";
-import { Sparkles, Wand2, Copy, Check, RotateCcw } from "lucide-react";
+import { Sparkles, Wand2, Copy, Check, RotateCcw, MessageSquare, Briefcase, Wrench, Scissors, ScrollText, Smile } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { VaultEntry, Settings, RewriteStyle } from "../types";
 import { EntryCard } from "./EntryCard";
 import { getTranslation } from "../utils/i18n";
@@ -42,12 +43,12 @@ export const AskTab: React.FC<AskTabProps> = ({
   const [copied, setCopied] = useState(false);
 
   const REWRITE_STYLES = useMemo(() => [
-    { value: "human" as RewriteStyle, label: t("rewrite_style_human"), icon: "🗣", desc: t("rewrite_style_human_desc") },
-    { value: "professional" as RewriteStyle, label: t("rewrite_style_professional"), icon: "💼", desc: t("rewrite_style_professional_desc") },
-    { value: "technical" as RewriteStyle, label: t("rewrite_style_technical"), icon: "⚙️", desc: t("rewrite_style_technical_desc") },
-    { value: "concise" as RewriteStyle, label: t("rewrite_style_concise"), icon: "✂️", desc: t("rewrite_style_concise_desc") },
-    { value: "formal" as RewriteStyle, label: t("rewrite_style_formal"), icon: "📜", desc: t("rewrite_style_formal_desc") },
-    { value: "casual" as RewriteStyle, label: t("rewrite_style_casual"), icon: "😊", desc: t("rewrite_style_casual_desc") },
+    { value: "human" as RewriteStyle, label: t("rewrite_style_human"), Icon: MessageSquare as LucideIcon, desc: t("rewrite_style_human_desc") },
+    { value: "professional" as RewriteStyle, label: t("rewrite_style_professional"), Icon: Briefcase as LucideIcon, desc: t("rewrite_style_professional_desc") },
+    { value: "technical" as RewriteStyle, label: t("rewrite_style_technical"), Icon: Wrench as LucideIcon, desc: t("rewrite_style_technical_desc") },
+    { value: "concise" as RewriteStyle, label: t("rewrite_style_concise"), Icon: Scissors as LucideIcon, desc: t("rewrite_style_concise_desc") },
+    { value: "formal" as RewriteStyle, label: t("rewrite_style_formal"), Icon: ScrollText as LucideIcon, desc: t("rewrite_style_formal_desc") },
+    { value: "casual" as RewriteStyle, label: t("rewrite_style_casual"), Icon: Smile as LucideIcon, desc: t("rewrite_style_casual_desc") },
   ], [settings]);
 
   const handleRewrite = async (e?: React.FormEvent) => {
@@ -210,7 +211,7 @@ export const AskTab: React.FC<AskTabProps> = ({
                   }}
                 >
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-base">{s.icon}</span>
+                    <s.Icon className="w-4 h-4" strokeWidth={1.75} />
                     <span className="text-xs font-semibold" style={{ color: rewriteStyle === s.value ? "var(--accent-bright)" : "var(--text)" }}>
                       {s.label}
                     </span>

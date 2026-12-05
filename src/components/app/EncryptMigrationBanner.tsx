@@ -1,5 +1,5 @@
 import type { Tab } from "../../types";
-import { ShieldAlert } from "lucide-react";
+import { ShieldAlert, X } from "lucide-react";
 import type { Dispatch, SetStateAction } from "react";
 import type { TranslationDict } from "../../utils/i18n";
 
@@ -59,7 +59,7 @@ export function EncryptMigrationBanner({ encryptBannerDismissed, setEncryptBanne
             className="shrink-0 opacity-60 hover:opacity-100 cursor-pointer px-1"
             aria-label={t("dismiss_btn")}
           >
-            ✕
+            <X className="w-4 h-4" strokeWidth={1.75} />
           </button>
         </div>
       )}

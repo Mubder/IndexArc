@@ -1,10 +1,11 @@
 import React from "react";
+import { Check } from "lucide-react";
 import type { Settings } from "../../types";
 import type { TranslationDict } from "../../utils/i18n";
 
 // API keys are write-only (the server never returns stored key material), so
 // this input keeps a local draft and only sends a value on blur. Leaving it
-// empty keeps the stored key. "✓ saved" shows a key exists server-side.
+// empty keeps the stored key. A check icon shows a key exists server-side.
 export const KeyInput: React.FC<{
   field: string;
   configured?: boolean;
@@ -35,9 +36,9 @@ export const KeyInput: React.FC<{
 export const SavedBadge: React.FC<{ ok?: boolean; t: (key: keyof TranslationDict) => string }> = ({ ok, t }) =>
   ok ? (
     <span
-      className="text-[10px] px-1.5 py-0.5 rounded font-medium"
+      className="text-[10px] px-1.5 py-0.5 rounded font-medium inline-flex items-center gap-1"
       style={{ color: "var(--accent-bright)", background: "var(--accent-bg)", border: "1px solid var(--border-glow)" }}
     >
-      ✓ {t("key_saved_badge")}
+      <Check className="w-3 h-3 inline" strokeWidth={1.75} /> {t("key_saved_badge")}
     </span>
   ) : null;

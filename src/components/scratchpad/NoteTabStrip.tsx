@@ -2,7 +2,7 @@ import type { Dispatch, SetStateAction } from "react";
 import type React from "react";
 import type { ScratchTab } from "../../types";
 import type { TranslationDict } from "../../utils/i18n";
-import { Pencil, Archive, X, Plus } from "lucide-react";
+import { Pencil, Archive, X, Plus, Pin, Lock } from "lucide-react";
 
 export interface NoteTabStripProps {
   activeId: string;
@@ -106,8 +106,8 @@ className="scratchpad-tab group cursor-pointer"
                   className="truncate flex-1 min-w-0 flex items-center gap-1"
                   title={tab.title}
                 >
-                  {tabPinned && <span title={t("pin_pinned" as any) || "Pinned"}>📌</span>}
-                  {tabProtected && <span title={t("protect_protected" as any) || "Protected"}>🔒</span>}
+                  {tabPinned && <Pin className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-label={t("pin_pinned" as any) || "Pinned"} />}
+                  {tabProtected && <Lock className="w-3 h-3 shrink-0" strokeWidth={1.75} aria-label={t("protect_protected" as any) || "Protected"} />}
                   <span className="truncate">{tab.title}</span>
                 </span>
               )}

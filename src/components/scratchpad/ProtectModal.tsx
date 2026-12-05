@@ -1,4 +1,5 @@
 import { useId, type Dispatch, type RefObject, type SetStateAction } from "react";
+import { Shield, Lock, LockOpen, Eye, EyeOff } from "lucide-react";
 import type { TranslationDict } from "../../utils/i18n";
 import { createPortal } from "react-dom";
 import { useDialogA11y } from "../../hooks/useDialogA11y";
@@ -51,7 +52,7 @@ export function ProtectModal({ protectConfirmInput, protectError, protectInputRe
               {protectModal.mode === "on" ? (
                 <>
                   <h3 id={titleId} className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--text)" }}>
-                    🛡️ {t("protect_confirm_title")}
+                    <Shield className="w-4 h-4" strokeWidth={1.75} /> {t("protect_confirm_title")}
                   </h3>
                   <p className="text-xs leading-relaxed" style={{ color: "var(--text-dim)" }}>
                     {t("protect_confirm_msg")}
@@ -66,17 +67,17 @@ export function ProtectModal({ protectConfirmInput, protectError, protectInputRe
                     </button>
                     <button
                       onClick={submitProtect}
-                      className="px-3 py-1.5 rounded-lg text-xs font-bold"
+                      className="px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5"
                       style={{ background: "rgba(248,113,113,0.15)", border: "1px solid rgba(248,113,113,0.4)", color: "#f87171" }}
                     >
-                      🔒 {t("protect_enable")}
+                      <Lock className="w-3.5 h-3.5" strokeWidth={1.75} /> {t("protect_enable")}
                     </button>
                   </div>
                 </>
               ) : (
                 <>
                   <h3 id={titleId} className="text-sm font-bold flex items-center gap-2" style={{ color: "var(--text)" }}>
-                    🔓 {t("protect_remove_title")}
+                    <LockOpen className="w-4 h-4" strokeWidth={1.75} /> {t("protect_remove_title")}
                   </h3>
                   <p className="text-xs leading-relaxed" style={{ color: "var(--text-dim)" }}>
                     {t("protect_remove_msg")}
@@ -115,7 +116,7 @@ export function ProtectModal({ protectConfirmInput, protectError, protectInputRe
                       aria-label={protectShowInput ? t("hide") : t("protect_show")}
                       style={{ background: "var(--bg-input)", border: "1px solid var(--border-input)", color: "var(--text-muted)" }}
                     >
-                      {protectShowInput ? "🙈" : "👁"}
+                      {protectShowInput ? <EyeOff className="w-3.5 h-3.5" strokeWidth={1.75} /> : <Eye className="w-3.5 h-3.5" strokeWidth={1.75} />}
                     </button>
                   </div>
                   {protectError && (

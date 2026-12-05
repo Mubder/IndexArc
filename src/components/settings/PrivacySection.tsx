@@ -1,4 +1,4 @@
-import { Lock } from "lucide-react";
+import { Lock, AlertTriangle } from "lucide-react";
 import type { Settings } from "../../types";
 import type { TranslationDict } from "../../utils/i18n";
 
@@ -106,7 +106,7 @@ export function PrivacySection({ onPatchSettings, settings, t }: PrivacySectionP
         style={{ background: "var(--amber-bg)", border: "1px solid rgba(251, 191, 36, 0.25)" }}
       >
         <h3 className="text-xs font-semibold uppercase tracking-wide flex items-center gap-1.5" style={{ color: "var(--amber)" }}>
-          ⚠ {t("egress_title")}
+          <AlertTriangle className="w-3.5 h-3.5" strokeWidth={1.75} /> {t("egress_title")}
         </h3>
         <label className="flex items-center gap-3 cursor-pointer select-none">
           <input

@@ -1,4 +1,5 @@
 import React from "react";
+import { AlertTriangle } from "lucide-react";
 
 interface State {
   error: Error | null;
@@ -77,7 +78,9 @@ ${info?.componentStack || ""}` }),
           }}
         >
           <div style={{ color: "#f87171", fontWeight: 700, marginBottom: 12, fontSize: 15 }}>
-            ⚠ IndexArc crashed — please copy this text and send it:
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+              <AlertTriangle size={16} strokeWidth={1.75} /> IndexArc crashed — please copy this text and send it:
+            </span>
           </div>
           <div style={{ color: "#e5e7eb" }}>{e.message}</div>
           <pre style={{ marginTop: 12, color: "#9ca3af" }}>{e.stack}</pre>

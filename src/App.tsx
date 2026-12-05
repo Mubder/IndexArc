@@ -9,6 +9,9 @@ import {
   Folder,
   KeyRound,
   AppWindow,
+  Check,
+  Info,
+  X,
 } from "lucide-react";
 
 import {
@@ -766,9 +769,9 @@ return (
         {toasts.map((t) => (
           <div key={t.id} className={`toast ${t.type}`}>
             <div className="toast-icon">
-              {t.type === "success" && "✓"}
-              {t.type === "error" && "✕"}
-              {t.type === "info" && "i"}
+              {t.type === "success" && <Check className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              {t.type === "error" && <X className="w-3.5 h-3.5" strokeWidth={1.75} />}
+              {t.type === "info" && <Info className="w-3.5 h-3.5" strokeWidth={1.75} />}
             </div>
             <span>{t.message}</span>
           </div>
