@@ -48,7 +48,7 @@ export function CompareCell({
               style={{
                 background:
                   tok.type === "delete" ? "rgba(248,113,113,0.4)" : "rgba(52,211,153,0.4)",
-                borderRadius: 3,
+                borderRadius: "var(--radius-hair)",
                 color: "#fff",
               }}
             >

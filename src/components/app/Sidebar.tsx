@@ -54,7 +54,7 @@ export function Sidebar({ nav, setTab, sidebarOpen, settings, vaultStatus, handl
                 data-active={isActive}
                 className="nav-item w-full flex items-center gap-2.5 ps-5 pe-3 py-2 text-sm font-medium relative group"
                 style={{
-                  borderRadius: "9999px",
+                  borderRadius: "var(--radius-pill)",
                   color: isActive ? "var(--tab-active-color)" : "var(--tab-inactive-color)",
                   background: isActive ? "var(--tab-active-bg)" : "var(--tab-inactive-bg)",
                   border: `1px solid ${isActive ? "var(--tab-active-border)" : "var(--tab-inactive-border)"}`,

@@ -89,7 +89,7 @@ ${info?.componentStack || ""}` }),
               background: "#1d4ed8",
               color: "#fff",
               border: "none",
-              borderRadius: 8,
+              borderRadius: "var(--radius-sm)",
               cursor: "pointer",
             }}
           >

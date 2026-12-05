@@ -14,7 +14,7 @@ export function AppDialog({ title, onClose, children, footer, wide }: { title: s
         aria-modal="true"
         aria-labelledby={titleId}
         className={`p-5 w-full ${wide ? "max-w-2xl" : "max-w-md"} max-h-[85vh] flex flex-col gap-4 shadow-2xl`}
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "1rem" }}
+        style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)" }}
         dir="auto"
       >
         <div className="flex items-start justify-between gap-3">

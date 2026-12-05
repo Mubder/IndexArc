@@ -98,7 +98,7 @@ export const LockScreen: React.FC<LockScreenProps> = ({ settings, onUnlockSucces
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
-          borderRadius: "1rem",
+          borderRadius: "var(--radius-lg)",
           backdropFilter: "blur(10px)",
           boxShadow: "0 0 40px rgba(0,0,0,0.3)",
         }}

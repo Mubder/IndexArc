@@ -59,7 +59,7 @@ export const ClarifyModal: React.FC<ClarifyModalProps> = ({
         style={{
           background: "var(--bg-surface)",
           border: "1px solid var(--border)",
-          borderRadius: "1rem",
+          borderRadius: "var(--radius-lg)",
           backdropFilter: "blur(10px)",
         }}
         dir="auto"

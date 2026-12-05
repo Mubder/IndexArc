@@ -210,7 +210,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                   zIndex: 15,
                   pointerEvents: "none",
                   overflow: "hidden",
-                  borderRadius: "0.75rem",
+                  borderRadius: "var(--radius-md)",
                 }}
               >
                 {spellRects.map((r) => (

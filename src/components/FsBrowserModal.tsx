@@ -47,7 +47,7 @@ export const FsBrowserModal: React.FC<FsBrowserModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         className="w-full max-w-lg shadow-2xl flex flex-col max-h-[80vh]"
-        style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "1rem" }}
+        style={{ background: "var(--bg-surface)", border: "1px solid var(--border)", borderRadius: "var(--radius-lg)" }}
       >
         <div className="px-5 py-4 flex items-center justify-between gap-2" style={{ borderBottom: "1px solid var(--border)" }}>
           <div>

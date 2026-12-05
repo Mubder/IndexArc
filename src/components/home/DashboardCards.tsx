@@ -96,7 +96,7 @@ export function KpiTiles({
           className="app-card kpi-tile p-4 flex flex-col gap-2 text-start cursor-pointer"
         >
           <div className="flex items-center gap-2 w-full">
-            <span className="w-2 h-2 rounded-[3px]" style={{ background: k.color }} />
+            <span className="w-2 h-2 rounded-[var(--radius-hair)]" style={{ background: k.color }} />
             <span className="text-[13px] font-medium" style={{ color: "var(--text-dim)" }}>{k.label}</span>
             {k.delta > 0 && (
               <span className="ms-auto hidden sm:inline text-[11px] font-semibold whitespace-nowrap" style={{ color: "var(--emerald)" }}>
@@ -217,7 +217,7 @@ export function VaultMixCard({ status, t }: { status: SystemStatus | null; t: T 
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-[13px]">
             {parts.map((p) => (
               <div key={p.label} className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-[3px]" style={{ background: p.color }} />
+                <span className="w-2 h-2 rounded-[var(--radius-hair)]" style={{ background: p.color }} />
                 <span className="flex-1" style={{ color: "var(--text-dim)" }}>{p.label}</span>
                 <span className="tabular-nums" style={{ color: "var(--text)" }}>{p.n}</span>
               </div>
@@ -272,7 +272,7 @@ export function ServicesCard({
     onClick: () => void;
   }) => (
     <button type="button" onClick={onClick} className="service-row flex items-center gap-3 w-full text-start rounded-xl -mx-2 px-2 py-1.5">
-      <span className="w-9 h-9 rounded-[10px] flex items-center justify-center flex-shrink-0" style={{ background: tone.bg, color: tone.fg }}>
+      <span className="w-9 h-9 rounded-[var(--radius-md)] flex items-center justify-center flex-shrink-0" style={{ background: tone.bg, color: tone.fg }}>
         {icon}
       </span>
       <span className="flex-1 min-w-0 flex flex-col">
