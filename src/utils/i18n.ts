@@ -677,6 +677,16 @@ export interface TranslationDict {
   health_active_unit: string;
   health_backups_label: string;
   health_snapshots_label: string;
+  trust_title: string;
+  trust_cipher: string;
+  trust_kdf: string;
+  trust_lock: string;
+  trust_lock_off: string;
+  trust_plaintext: string;
+  trust_verify: string;
+  trust_verify_ok: string;
+  trust_verify_fail: string;
+  trust_none: string;
   health_no_results: string;
   health_alternates_title: string;
   health_encrypted_vault: string;
@@ -1620,6 +1630,16 @@ export const translations: Record<UiLanguage, TranslationDict> = {
     health_active_unit: "active",
     health_backups_label: "Backups",
     health_snapshots_label: "Snapshots",
+    trust_title: "Vault trust",
+    trust_cipher: "AES-256-GCM",
+    trust_kdf: "Argon2id",
+    trust_lock: "Auto-lock",
+    trust_lock_off: "Auto-lock off",
+    trust_plaintext: "Not encrypted",
+    trust_verify: "Verify backup restore",
+    trust_verify_ok: "Snapshot copy checked",
+    trust_verify_fail: "Snapshot check failed",
+    trust_none: "No emergency snapshot yet",
     health_no_results: "No check results.",
     health_alternates_title: "Other data folders on this machine",
     health_encrypted_vault: "encrypted vault",
@@ -2561,6 +2581,16 @@ export const translations: Record<UiLanguage, TranslationDict> = {
     health_active_unit: "نشطة",
     health_backups_label: "النسخ الاحتياطية",
     health_snapshots_label: "اللقطات",
+    trust_title: "ثقة الخزنة",
+    trust_cipher: "AES-256-GCM",
+    trust_kdf: "Argon2id",
+    trust_lock: "قفل تلقائي",
+    trust_lock_off: "القفل التلقائي متوقف",
+    trust_plaintext: "غير مشفّرة",
+    trust_verify: "تحقق من استعادة النسخة",
+    trust_verify_ok: "تم فحص نسخة اللقطة",
+    trust_verify_fail: "فشل فحص اللقطة",
+    trust_none: "لا توجد لقطة طوارئ بعد",
     health_no_results: "لا توجد نتائج فحص.",
     health_alternates_title: "مجلدات بيانات أخرى على هذا الجهاز",
     health_encrypted_vault: "خزنة مشفّرة",

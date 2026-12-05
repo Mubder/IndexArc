@@ -16,7 +16,7 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 - [x] **1.2 Lucide chrome.** Replace pin, lock, and protect emoji in `src/components/scratchpad/EditorPanel.tsx`, `NoteTabStrip.tsx`, and `ProtectModal.tsx` with `lucide-react` icons at a 1.75 stroke. Test: `npx vitest run src/components/scratchpad/chromeIcons.test.tsx`.
 - [x] **1.3 Feedback and Radix.** One toast provider plus an inline check, used by copy actions. Radix dialog, dropdown, and tooltip for confirm, protect, and the scratchpad overflow menu, with Escape and focus return. Files: `src/components/app/useToasts.ts`, `src/components/feedback/`, `ConfirmModal.tsx`, `ProtectModal.tsx`, `CursorMenu.tsx`. Test: `npx vitest run src/components/feedback/`.
 - [x] **1.4 Zustand stores.** Add `useDocumentSurfaceStore`, `useWorkspaceUiStore`, and `useVaultTrustStore`. `EditorPanel` takes the active note id plus a few callbacks, not the full prop dump. Files: `src/state/`, `EditorPanel.tsx`, `ScratchpadTab.tsx`. Test: `npx vitest run src/state/`.
-- [ ] **1.5 Vault Trust card.** Home/header card: cipher, KDF, auto-lock, last backup, emergency snapshot count, and "Verify backup restore" against a temp buffer. Files: `src/components/home/VaultTrustCard.tsx`, `server/routes/vault.ts` or the existing health route. Test: `npx vitest run src/components/home/VaultTrustCard.test.tsx`.
+- [x] **1.5 Vault Trust card.** Home/header card: cipher, KDF, auto-lock, last backup, emergency snapshot count, and "Verify backup restore" against a temp buffer. Files: `src/components/home/VaultTrustCard.tsx`, `server/routes/vault.ts` or the existing health route. Test: `npx vitest run src/components/home/VaultTrustCard.test.tsx`.
 
 ## Phase 2 — VaultDocumentSurface and parser sandbox
 

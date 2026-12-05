@@ -145,6 +145,7 @@ export const BODIES = {
   misc: {
     "POST /diagnostics/crash": obj({ message: opt(TEXT), stack: opt(TEXT) }),
     "POST /emergency/create": anyBody,
+    "POST /emergency/verify": anyBody,
     "POST /emergency/restore": obj({ name: opt(s(512)) }),
     "POST /scratchpad/tabs/:id/revisions": obj({
       id: opt(ID),

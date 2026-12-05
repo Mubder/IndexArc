@@ -94,6 +94,7 @@ const POLICY: Record<string, Policy> = {
   "GET /api/integrity": "token",
   "GET /api/audit": "token",
   "POST /api/emergency/create": "token",
+  "POST /api/emergency/verify": "token",
   "POST /api/emergency/restore": "token",
   "GET /api/scratchpad": "token+unlocked",
   "GET /api/scratchpad/tabs/:id/revisions": "token+unlocked",

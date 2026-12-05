@@ -12,6 +12,7 @@ import type { RouteContext } from "./types.js";
 import { validateBody } from "../request-body.js";
 import { BODIES } from "./bodies.js";
 import { normalizeAppName } from "../../shared/apps.js";
+import { verifySnapshotFile } from "../../src/lib/backupVerify.js";
 
 function fileSizeOrNull(file: string): number | null {
   try {
@@ -362,6 +363,18 @@ export function miscRoutes(ctx: RouteContext) {
       records: audit ? audit.tail(200) : [],
       chain: audit ? audit.verify() : { ok: true, checked: 0, brokenAtSeq: null },
     });
+  });
+
+  r.post("/emergency/verify", validateBody(BODIES.misc["POST /emergency/verify"]), (_req, res) => {
+    const snaps = store.listEmergencySnapshots();
+    const newest = snaps[0];
+    if (!newest?.name) return res.json({ ok: false, reason: "none" });
+    const dirs = (store as unknown as { emergencyDirs?: () => string[] }).emergencyDirs?.() ?? [];
+    const file = dirs.map((d) => path.join(d, newest.name)).find((f) => fs.existsSync(f));
+    if (!file) return res.json({ ok: false, reason: "missing", name: newest.name });
+    const result = verifySnapshotFile(file);
+    const createdAt = (newest as { created_at?: string }).created_at ?? null;
+    res.json({ ...result, name: newest.name, created_at: createdAt });
   });
 
   r.post("/emergency/create", validateBody(BODIES.misc["POST /emergency/create"]), (_req, res) => {
