@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from "react";
+import React, { useState, useEffect, useId, useRef } from "react";
 import { copyTextToClipboard } from "../lib/clipboard";
 import {
   X,
@@ -19,6 +19,9 @@ import { getTranslation } from "../utils/i18n";
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { isArabicText } from "../utils";
 import { sanitizeNoteHtml } from "../sanitize";
+import { extractCopyBlocks, extractCopyBlocksFromHtml } from "../lib/copyBlocks";
+import { CopyBlocksMenu } from "./CopyBlocksMenu";
+import { BlockCopyButtons } from "./BlockCopyButtons";
 
 interface NoteDetailModalProps {
   entry: VaultEntry | null;
@@ -48,6 +51,7 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [isMaximized, setIsMaximized] = useState(false);
+  const richContentRef = useRef<HTMLDivElement>(null);
   const dialogRef = useDialogA11y(isOpen && !!entry, onClose);
   const titleId = useId();
 
@@ -65,6 +69,10 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
   const plainText = entry.notes && entry.notes.trim() ? entry.notes : entry.value;
   const isArTitle = isArabicText(entry.name);
   const isArBody = isArabicText(plainText);
+
+  // Quoted/fenced blocks, from the rich HTML when there is any, else the text.
+  const htmlBlocks = richHtml ? extractCopyBlocksFromHtml(richHtml) : [];
+  const copyBlocks = htmlBlocks.length ? htmlBlocks : extractCopyBlocks(plainText);
 
   const wordCount = plainText.trim().split(/\s+/).filter(Boolean).length;
   const charCount = plainText.length;
@@ -252,6 +260,14 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
               </button>
             )}
 
+            <CopyBlocksMenu
+              key={entry.id}
+              blocks={copyBlocks}
+              t={t}
+              buttonClassName="px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 transition-all"
+              buttonStyle={{ background: "var(--bg-input)", color: "var(--text)", border: "1px solid var(--border)" }}
+            />
+
             <div className="h-4 w-px bg-[var(--border)] mx-1 hidden sm:block" />
 
             <button
@@ -299,7 +315,7 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
         </div>
 
         {/* Content Body */}
-        <div className="p-6 flex-1 overflow-y-auto custom-scrollbar leading-relaxed">
+        <div className="relative p-6 flex-1 overflow-y-auto custom-scrollbar leading-relaxed">
           {isEditing ? (
             <div className="flex flex-col h-full gap-2">
               <textarea
@@ -320,6 +336,7 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
             </div>
           ) : richHtml ? (
             <div
+              ref={richContentRef}
               className={`prose prose-invert max-w-none text-sm leading-relaxed ${
                 isArBody ? "font-arabic ar-text" : ""
               }`}
@@ -339,6 +356,9 @@ export const NoteDetailModal: React.FC<NoteDetailModalProps> = ({
             >
               {plainText}
             </div>
+          )}
+          {!isEditing && richHtml && (
+            <BlockCopyButtons key={entry.id} contentRef={richContentRef} mode="scroll" t={t} />
           )}
         </div>
 

@@ -13,7 +13,9 @@ import { bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighti
 import { highlightSelectionMatches } from "@codemirror/search";
 import { EditorState, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
-import { normalizePastedPlain } from "../lib/clipboardText";
+import { normalizePastedPlain, plainToSimpleHtml } from "../lib/clipboardText";
+import { copyTextToClipboard } from "../lib/clipboard";
+import { extractCopyBlocks, type CopyBlock } from "../lib/copyBlocks";
 import { highlightDomRange, showFindHighlight } from "./findHighlight";
 
 export interface CaretInfo {
@@ -80,13 +82,23 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
   readOnly?: boolean;
   onChange: (text: string) => void;
   onCaret: (info: CaretInfo) => void;
-}>(function SourceEditor({ value, ext, normalizePaste, readOnly, onChange, onCaret }, ref) {
+  /** When set, each quoted/fenced block gets its own hover copy button. */
+  copyBlockLabel?: string;
+  copyBlockCopiedLabel?: string;
+  onCopyBlockResult?: (ok: boolean, block: CopyBlock, index: number) => void;
+}>(function SourceEditor({ value, ext, normalizePaste, readOnly, onChange, onCaret, copyBlockLabel, copyBlockCopiedLabel, onCopyBlockResult }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onCaretRef = useRef(onCaret);
+  const copyLabelRef = useRef(copyBlockLabel);
+  const copiedLabelRef = useRef(copyBlockCopiedLabel);
+  const onCopyResultRef = useRef(onCopyBlockResult);
   onChangeRef.current = onChange;
   onCaretRef.current = onCaret;
+  copyLabelRef.current = copyBlockLabel;
+  copiedLabelRef.current = copyBlockCopiedLabel;
+  onCopyResultRef.current = onCopyBlockResult;
 
   useImperativeHandle(ref, () => ({
     focus() { viewRef.current?.focus(); },
@@ -136,6 +148,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
       const line = state.doc.lineAt(pos);
       return { line: line.number, col: pos - line.from + 1, count: state.doc.length };
     };
+    const measureBlocksRef: { current: (() => void) | null } = { current: null };
     const extensions: Extension[] = [
       lineNumbers(),
       highlightActiveLineGutter(),
@@ -159,6 +172,9 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
           showFindHighlight(null); // the range is stale after an edit
         }
         if (update.docChanged || update.selectionSet) onCaretRef.current(caretOf(update.state));
+        if (update.docChanged || update.viewportChanged || update.geometryChanged || update.selectionSet || update.focusChanged) {
+          measureBlocksRef.current?.();
+        }
       }),
     ];
     if (normalizePaste) {
@@ -177,7 +193,111 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
     const view = new EditorView({ state: EditorState.create({ doc: value, extensions }), parent: root });
     viewRef.current = view;
     onCaretRef.current(caretOf(view.state));
+
+    // Per-block copy buttons, layered inside the scroller (outside the
+    // document model): hover a quoted/fenced block — or park the caret in
+    // it — and its button appears at the block's top-right corner.
+    let overlay: HTMLDivElement | null = null;
+    let btnEls: HTMLButtonElement[] = [];
+    let blocks: CopyBlock[] = [];
+    let blocksSig = "";
+    let hoverIdx: number | null = null;
+    let copiedIdx: number | null = null;
+    let copiedTimer: number | null = null;
+
+    const applyActive = () => {
+      const caretPos = view.state.selection.main.head;
+      const caretIdx = blocks.findIndex((b) => caretPos >= b.start && caretPos <= b.end);
+      btnEls.forEach((btn, i) => {
+        const on = i === hoverIdx || i === caretIdx || i === copiedIdx;
+        btn.style.opacity = on ? "1" : "0";
+        btn.style.pointerEvents = on ? "auto" : "none";
+      });
+    };
+
+    const measureBlocks = () => {
+      const label = copyLabelRef.current;
+      if (!label) return;
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.style.cssText = "position:absolute;top:0;left:0;right:0;pointer-events:none;";
+        view.scrollDOM.style.position = "relative";
+        view.scrollDOM.appendChild(overlay);
+      }
+      blocks = extractCopyBlocks(view.state.doc.toString());
+      const sig = blocks.map((b) => `${b.start}:${b.end}:${b.text.length}`).join("|");
+      if (sig !== blocksSig) {
+        blocksSig = sig;
+        overlay.replaceChildren();
+        btnEls = blocks.map((block, i) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cm-copy-block-btn";
+          btn.textContent = label;
+          btn.title = label;
+          btn.setAttribute("aria-label", `${label} ${i + 1}: ${block.preview}`);
+          btn.addEventListener("mousedown", (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+          });
+          btn.addEventListener("click", async (e) => {
+            e.stopPropagation();
+            const ok = await copyTextToClipboard(block.text, { html: plainToSimpleHtml(block.text) });
+            onCopyResultRef.current?.(ok, block, i);
+            if (!ok) return;
+            copiedIdx = i;
+            btn.textContent = copiedLabelRef.current || btn.textContent;
+            if (copiedTimer) window.clearTimeout(copiedTimer);
+            copiedTimer = window.setTimeout(() => {
+              copiedIdx = null;
+              btn.textContent = copyLabelRef.current || btn.textContent;
+              applyActive();
+            }, 1800);
+            applyActive();
+          });
+          overlay!.appendChild(btn);
+          return btn;
+        });
+      }
+      const scroller = view.scrollDOM;
+      overlay.style.height = `${scroller.scrollHeight}px`;
+      const sRect = scroller.getBoundingClientRect();
+      blocks.forEach((block, i) => {
+        const btn = btnEls[i];
+        if (!btn) return;
+        const coords = view.coordsAtPos(block.start);
+        if (!coords) {
+          btn.style.display = "none";
+          return;
+        }
+        btn.style.display = "";
+        btn.style.top = `${coords.top - sRect.top + scroller.scrollTop + 2}px`;
+      });
+      applyActive();
+    };
+    measureBlocksRef.current = measureBlocks;
+    const onMouseMove = (e: MouseEvent) => {
+      if (!copyLabelRef.current) return;
+      const pos = view.posAtCoords({ x: e.clientX, y: e.clientY });
+      hoverIdx = pos == null ? null : blocks.findIndex((b) => pos >= b.start && pos <= b.end);
+      if (hoverIdx === -1) hoverIdx = null;
+      applyActive();
+    };
+    const onMouseLeave = () => {
+      hoverIdx = null;
+      applyActive();
+    };
+    view.scrollDOM.addEventListener("mousemove", onMouseMove);
+    view.scrollDOM.addEventListener("mouseleave", onMouseLeave);
+    if (copyLabelRef.current) measureBlocks();
+    requestAnimationFrame(() => measureBlocks());
+
     return () => {
+      view.scrollDOM.removeEventListener("mousemove", onMouseMove);
+      view.scrollDOM.removeEventListener("mouseleave", onMouseLeave);
+      if (copiedTimer) window.clearTimeout(copiedTimer);
+      measureBlocksRef.current = null;
+      overlay?.remove();
       viewRef.current = null;
       view.destroy();
     };

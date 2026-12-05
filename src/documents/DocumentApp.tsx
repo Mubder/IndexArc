@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import DOMPurify from "dompurify";
 import { copyTextToClipboard } from "../lib/clipboard";
+import { BlockCopyButtons } from "../components/BlockCopyButtons";
 import { normalizePastedPlain, plainToSimpleHtml } from "../lib/clipboardText";
 import { textToNoteHtml } from "../sanitize";
 import type { Settings } from "../types";
@@ -551,6 +552,14 @@ export default function DocumentApp() {
     setStatus(t("docs_copied"));
   };
 
+  // Each quoted/fenced block carries its own copy button in the editor
+  // surface (BlockCopyButtons / SourceEditor); this only surfaces the outcome.
+  const richContentRef = useRef<HTMLDivElement>(null);
+  const docxContentRef = useRef<HTMLDivElement>(null);
+  const onBlockCopyResult = (ok: boolean) => {
+    setStatus(ok ? t("copy_block_copied") : t("copy_block_failed"));
+  };
+
   return (
     <div className="h-full flex flex-col" style={{ background: "var(--bg-app, #0a0f1e)", color: "var(--text)" }}>
       <header className="flex items-center gap-3 px-4 h-14 shrink-0">
@@ -657,12 +666,15 @@ export default function DocumentApp() {
           <PdfViewer base64={current.pdfBase64} name={current.name} />
         )}
         {current && current.ext === ".docx" && current.html && (
-          <div
-            data-doc-scroll
-            className="h-full overflow-auto doc-readonly"
-            dir="auto"
-            dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(current.html) }}
-          />
+          <div data-doc-scroll className="relative h-full overflow-auto">
+            <div
+              ref={docxContentRef}
+              className="doc-readonly"
+              dir="auto"
+              dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(current.html) }}
+            />
+            <BlockCopyButtons key={`docx:${current.path}`} contentRef={docxContentRef} mode="scroll" t={t} onResult={onBlockCopyResult} />
+          </div>
         )}
         {current && current.ext === ".xlsx" && typeof current.text === "string" && (
           <div className="flex-1 min-h-0">
@@ -678,9 +690,9 @@ export default function DocumentApp() {
           </div>
         )}
         {current && isMarkdown(current.ext) && (
-          <div data-doc-scroll className={mode === "rich" ? "h-full overflow-auto" : "hidden"}>
+          <div data-doc-scroll className={mode === "rich" ? "relative h-full overflow-auto" : "hidden"}>
             {!richReady && <pre className="doc-fill" dir="auto">{current.text}</pre>}
-            <div className={richReady ? "block" : "hidden"}>
+            <div ref={richContentRef} className={richReady ? "block" : "hidden"}>
               <MarkdownEditor
                 ref={mdRef}
                 key={`${current.path}:${mode}:${docEpoch}`}
@@ -689,6 +701,7 @@ export default function DocumentApp() {
                 onReady={() => setRichReady(true)}
               />
             </div>
+            {mode === "rich" && <BlockCopyButtons key={`rich:${current.path}:${docEpoch}`} contentRef={richContentRef} mode="scroll" t={t} onResult={onBlockCopyResult} />}
           </div>
         )}
         {sourceActive && (
@@ -700,6 +713,9 @@ export default function DocumentApp() {
                 value={current!.text}
                 ext={current!.ext}
                 normalizePaste={current!.ext === ".txt" || current!.ext === ".text" || (isMarkdown(current!.ext) && mode === "source")}
+                copyBlockLabel={isMarkdown(current!.ext) || current!.ext === ".txt" || current!.ext === ".text" ? t("docs_copy") : undefined}
+                copyBlockCopiedLabel={t("docs_copied")}
+                onCopyBlockResult={(ok) => onBlockCopyResult(ok)}
                 onChange={(text) => updateText(text, false)}
                 onCaret={(info: CaretInfo) => setCaret(info)}
               />

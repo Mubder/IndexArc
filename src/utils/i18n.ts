@@ -347,6 +347,11 @@ export interface TranslationDict {
   docs_external_change: string;
   docs_reload: string;
   docs_reload_confirm: string;
+  copy_block: string;
+  copy_blocks_title: string;
+  copy_block_copied: string;
+  copy_block_failed: string;
+  copy_block_meta: string;
   autolock_section_title: string;
 
   candidates_title: string;
@@ -1286,6 +1291,11 @@ export const translations: Record<UiLanguage, TranslationDict> = {
     docs_external_change: "This file changed on disk.",
     docs_reload: "Reload from disk",
     docs_reload_confirm: "Discard unsaved changes and reload this file from disk?",
+    copy_block: "Copy block",
+    copy_blocks_title: "Quoted & code blocks",
+    copy_block_copied: "Block copied",
+    copy_block_failed: "Could not copy the block.",
+    copy_block_meta: "{lines} lines · {chars} chars",
 
     candidates_title: "Extraction Candidates",
     save_selected_btn: "Save Selected to Vault",
@@ -2222,6 +2232,11 @@ export const translations: Record<UiLanguage, TranslationDict> = {
     docs_external_change: "تغيّر هذا الملف على القرص.",
     docs_reload: "إعادة التحميل من القرص",
     docs_reload_confirm: "تجاهل التغييرات غير المحفوظة وإعادة تحميل الملف من القرص؟",
+    copy_block: "نسخ كتلة",
+    copy_blocks_title: "الكتل المقتبسة والبرمجية",
+    copy_block_copied: "تم نسخ الكتلة",
+    copy_block_failed: "تعذّر نسخ الكتلة.",
+    copy_block_meta: "{lines} أسطر · {chars} حرف",
 
     candidates_title: "المرشحون المستخرجون",
     save_selected_btn: "حفظ العناصر المحددة في الخزنة",

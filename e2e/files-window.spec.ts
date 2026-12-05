@@ -81,10 +81,26 @@ test("Files window edits, saves, keeps history and restores", async () => {
 });
 
 async function quitApp(app: ElectronApplication) {
+  // Capture the child process BEFORE quitting: once the app closes,
+  // app.process() can throw even though the process (holding the global
+  // single-instance lock) is still alive.
+  let proc: ReturnType<ElectronApplication["process"]> | null = null;
+  try {
+    proc = app.process();
+  } catch { /* already closed */ }
   await Promise.race([
     app.waitForEvent("close", { timeout: 20_000 }).catch(() => {}),
     app.evaluate(({ app }) => app.quit()).catch(() => {}),
   ]);
+  // The next launch takes the same single-instance lock, so the old process
+  // must be gone first or the new one forwards its file and exits 0 before
+  // Playwright attaches.
+  if (proc && proc.exitCode === null) {
+    await Promise.race([
+      new Promise((resolve) => proc.once("exit", resolve)),
+      new Promise((resolve) => setTimeout(resolve, 10_000)),
+    ]);
+  }
 }
 
 async function openFileApp(file: string): Promise<{ app: ElectronApplication; page: Page }> {
@@ -105,6 +121,44 @@ test("JSONL opens as editable text", async () => {
   try {
     await expect(page.locator(".cm-content")).toContainText('"id":1', { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Save" })).toBeVisible();
+  } finally {
+    await quitApp(app);
+  }
+});
+
+test("MD file: each quoted block carries its own copy button", async () => {
+  const md = path.join(FILES, "prompts.md");
+  fs.writeFileSync(
+    md,
+    "# Prompts\n\n> Write a haiku about rain.\n> Keep it under twenty syllables.\n\n> Translate the last line into Arabic.\n\n```\nSummarise this in five words.\n```\n",
+    "utf8",
+  );
+  const { app, page } = await openFileApp(md);
+  try {
+    // Wait for the editor surface itself, not just the toolbar.
+    await expect(page.locator("[data-doc-scroll]")).toContainText("Write a haiku about rain.", { timeout: 30_000 });
+    // One in-place button per block (2 quotes + 1 fenced block).
+    await expect(page.locator("[data-block-copy-idx]")).toHaveCount(3, { timeout: 30_000 });
+    await page.locator("blockquote").first().hover();
+    const btn = page.getByRole("button", { name: /^Copy block 1:/ });
+    await expect(btn).toBeVisible();
+    await btn.click();
+    await expect(page.locator("p:text-is('Block copied')")).toBeVisible();
+  } finally {
+    await quitApp(app);
+  }
+});
+
+test("TXT file: quoted blocks carry copy buttons in the source editor", async () => {
+  const txt = path.join(FILES, "prompts.txt");
+  fs.writeFileSync(txt, "> first prompt\n> still first\n\n> second prompt\n", "utf8");
+  const { app, page } = await openFileApp(txt);
+  try {
+    await expect(page.locator(".cm-content")).toContainText("first prompt", { timeout: 30_000 });
+    await expect(page.locator(".cm-copy-block-btn")).toHaveCount(2, { timeout: 30_000 });
+    await page.locator(".cm-line").first().hover();
+    await page.locator(".cm-copy-block-btn").first().click();
+    await expect(page.locator("p:text-is('Block copied')")).toBeVisible();
   } finally {
     await quitApp(app);
   }

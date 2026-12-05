@@ -7,8 +7,11 @@ import type { SpellRect } from "./domText";
 import { Loader2, Sparkles, Zap, Bold, Italic, Underline, Highlighter, BookPlus, EyeOff, ArrowUp, ArrowDown } from "lucide-react";
 import { htmlToPlainText } from "../../lib/noteHtml";
 import { RewriteStyle } from "../../types";
-import React from "react";
+import React, { useMemo, useRef } from "react";
 import { safeGetHTML } from "./domText";
+import { extractCopyBlocks, extractCopyBlocksFromHtml } from "../../lib/copyBlocks";
+import { CopyBlocksMenu } from "../CopyBlocksMenu";
+import { BlockCopyButtons } from "../BlockCopyButtons";
 import { CursorMenu } from "./CursorMenu";
 import { NoteToolbar } from "./NoteToolbar";
 import { EditorContent } from "@tiptap/react";
@@ -81,6 +84,14 @@ export interface EditorPanelProps {
 }
 
 export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCount, activeId, activeIsPinned, activeIsProtected, activeReadingTime, activeWordCount, analyze, b, bidiMode, canScrollDown, canScrollUp, contextMenu, copied, detectedDir, enablePredictions, ghostCompletion, handleAddToDictionary, handleApplySuggestion, handleCopy, handleIgnoreWord, handleOpenRevisions, handleProofread, handleRephrase, handleSaveNote, handleSaveSecret, handleSmartSplitParagraphs, handleUndoRephrase, hasSecret, highlightColor, noteFontSize, noteOverflows, onContextMenu, onKeyDown, openCompare, openRescue, recordSnapshot, rephraseUndo, scrollEditor, setContent, setContextMenu, setGhostCompletion, setProtectConfirmInput, setProtectError, setProtectModal, setSlashOpen, setStyle, settings, shellRef, slashOpen, spellRects, statusMsg, style, t, tabs, tiptap, togglePin, togglePredictions, triggerAutocomplete, formatBar }: EditorPanelProps) {
+  // Quoted/fenced blocks of this note (rich blockquotes first, then any
+  // `>`/`"""` lines kept as plain text), for one-click prompt copies.
+  const copyBlocks = useMemo(() => {
+    const html = active?.content || "";
+    const fromHtml = extractCopyBlocksFromHtml(html);
+    return fromHtml.length ? fromHtml : extractCopyBlocks(htmlToPlainText(html));
+  }, [active?.content]);
+  const editorWrapRef = useRef<HTMLDivElement>(null);
   const noteActions = (
     <NoteToolbar
       appPicker={appPicker}
@@ -99,6 +110,14 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
       onSaveToApp={handleSaveToApp}
       onSaveSecret={handleSaveSecret}
       onSaveNote={handleSaveNote}
+      copyBlocksSlot={
+        <CopyBlocksMenu
+          key={activeId}
+          blocks={copyBlocks}
+          t={t}
+          buttonClassName="quiet-btn inline-flex items-center gap-1.5 cursor-pointer"
+        />
+      }
       onCopy={handleCopy}
       onDetect={() => analyze(activeId, htmlToPlainText(active?.content || ""))}
       onProofread={handleProofread}
@@ -144,6 +163,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
             </div>
             {tiptap ? (
               <div
+                ref={editorWrapRef}
                 onContextMenu={onContextMenu}
                 onKeyDown={onKeyDown}
                 onPaste={() => {
@@ -155,6 +175,7 @@ export function EditorPanel({ active, appPicker, handleSaveToApp, activeCharCoun
                 className="relative w-full"
               >
                 <EditorContent editor={tiptap} className="note-editor-wrap" />
+                <BlockCopyButtons key={activeId} contentRef={editorWrapRef} innerSelector=".ProseMirror" mode="fixed" t={t} />
                 {tiptap && !tiptap.state.selection.empty && (
                   <div className="absolute top-2 left-1/2 -translate-x-1/2 z-20 flex items-center gap-0.5 p-1 rounded-full" style={{ background: "var(--bg-surface-solid)", border: "1px solid var(--border-glow)", boxShadow: "0 8px 24px rgba(0,0,0,0.22)" }}>
                     <button type="button" onClick={() => tiptap.chain().focus().toggleBold().run()} className="p-1.5 rounded-full" style={{ background: tiptap.isActive("bold") ? "var(--accent)" : "transparent", color: tiptap.isActive("bold") ? "#fff" : "var(--text-muted)" }} title={t("scratchpad_bold")}><Bold className="w-3.5 h-3.5" /></button>

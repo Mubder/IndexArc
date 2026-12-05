@@ -23,7 +23,10 @@ const running = new Set<ElectronApplication>();
 
 /** The window showing the app (served from the local server), not DevTools. */
 async function appWindow(app: ElectronApplication, timeoutMs = 60_000): Promise<Page> {
-  const isApp = (p: Page) => /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(p.url());
+  // Not the Files window either: launching via Playwright passes
+  // electron-main.cjs in argv, which the app opens as a document — that
+  // window is also served over http and can win the race to load first.
+  const isApp = (p: Page) => /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(p.url()) && !/surface=docs/.test(p.url());
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const found = app.windows().find(isApp);
@@ -57,8 +60,24 @@ async function launch(): Promise<{ app: ElectronApplication; page: Page }> {
 
 /** Close the app the normal way (quit runs the flush handshake). */
 async function quit(app: ElectronApplication) {
+  // Capture the child process BEFORE quitting: once the app closes,
+  // app.process() can throw even though the process (holding the global
+  // single-instance lock) is still alive.
+  let proc: ReturnType<ElectronApplication["process"]> | null = null;
+  try {
+    proc = app.process();
+  } catch { /* already closed */ }
   await app.evaluate(({ app }) => app.quit());
   await app.waitForEvent("close", { timeout: 30_000 }).catch(() => {});
+  // The relaunch below takes the same single-instance lock: wait for the
+  // process itself to exit, or the new instance forwards its launch to
+  // this one and exits immediately.
+  if (proc && proc.exitCode === null) {
+    await Promise.race([
+      new Promise((resolve) => proc.once("exit", resolve)),
+      new Promise((resolve) => setTimeout(resolve, 15_000)),
+    ]);
+  }
   running.delete(app);
 }
 

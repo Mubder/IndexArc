@@ -32,6 +32,8 @@ export interface NoteToolbarProps {
   onSaveSecret: () => void;
   onSaveNote: () => void;
   onCopy: () => void;
+  /** "Copy block" menu for quoted/fenced blocks in this note. */
+  copyBlocksSlot?: React.ReactNode;
   onDetect: () => void;
   onProofread: () => void;
   onRephrase: () => void;
@@ -85,6 +87,7 @@ export function NoteToolbar(p: NoteToolbarProps) {
         {b.save ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : p.noteApp || p.hasSecret ? <KeyRound className="w-3.5 h-3.5" /> : <Save className="w-3.5 h-3.5" />}
         <span className="max-w-[10rem] truncate">{saveLabel}</span>
       </button>
+      {p.copyBlocksSlot}
       <button type="button" className={quiet} onClick={p.onCopy} disabled={!p.hasText} title={t("notes_copy_all_title")}>
         {p.copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
         {p.copied ? t("scratchpad_copied") : t("notes_copy_all")}

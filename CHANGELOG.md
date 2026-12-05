@@ -10,6 +10,11 @@ Commit messages follow the convention in
 ## [Unreleased]
 
 ### Added
+- Copy a single quoted or code block without selecting it: every blockquote and code block in the
+  Files viewer/editor (rich and source views), the note viewer, and the Scratchpad carries its own
+  copy button at its top-right corner — hover the block, click once, and that prompt is on the
+  clipboard clean (no quote markers or fences). A "Copy block" menu in the note viewer and
+  Scratchpad lists the same blocks for notes kept as plain text.
 - Applications page: keep each application's secrets together, split by environment (Production,
   Staging, Development or your own). Values stay masked with a copy button on every key; paste a
   whole `.env` file (with a preview of what is new or updated), copy an environment back as
