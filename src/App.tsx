@@ -9,9 +9,6 @@ import {
   Folder,
   KeyRound,
   AppWindow,
-  Check,
-  Info,
-  X,
 } from "lucide-react";
 
 import {
@@ -58,7 +55,7 @@ import { useEntryActions } from "./components/app/useEntryActions";
 import { useClarify } from "./components/app/useClarify";
 import { usePasteActions } from "./components/app/usePasteActions";
 import { useConfirmDialog } from "./components/app/useConfirmDialog";
-import { useToasts } from "./components/app/useToasts";
+import { useFeedback } from "./components/feedback/FeedbackProvider";
 import { useSettingsPatch } from "./components/app/useSettingsPatch";
 import { useVault, vaultStore } from "./state/vaultStore";
 import { startupUpdateCheck } from "./components/settings/UpdatesSection";
@@ -99,7 +96,7 @@ export default function App() {
     (key: Parameters<typeof getTranslation>[1]) => getTranslation(settings, key),
     [settings]
   );
-  const { showToast, toasts } = useToasts();
+  const { showToast } = useFeedback();
 
   // paste / analyze
   const paste = useVault((s) => s.paste);
@@ -764,19 +761,7 @@ return (
         onGoEmergency={() => setTab("settings")}
       />
 
-      {/* Toast notifications */}
-      <div className="toast-wrap">
-        {toasts.map((t) => (
-          <div key={t.id} className={`toast ${t.type}`}>
-            <div className="toast-icon">
-              {t.type === "success" && <Check className="w-3.5 h-3.5" strokeWidth={1.75} />}
-              {t.type === "error" && <X className="w-3.5 h-3.5" strokeWidth={1.75} />}
-              {t.type === "info" && <Info className="w-3.5 h-3.5" strokeWidth={1.75} />}
-            </div>
-            <span>{t.message}</span>
-          </div>
-        ))}
-      </div>
+
     </div>
   );
 }

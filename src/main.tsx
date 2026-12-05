@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import App from './App.tsx';
 import DocumentApp from './documents/DocumentApp.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { FeedbackProvider } from './components/feedback/FeedbackProvider';
 // Unified EN+AR font, bundled locally — no CDN request (offline / zero-telemetry).
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
@@ -28,7 +29,9 @@ const Root = new URLSearchParams(window.location.search).get("surface") === "doc
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ErrorBoundary>
-      <Root />
+      <FeedbackProvider>
+        <Root />
+      </FeedbackProvider>
     </ErrorBoundary>
   </StrictMode>,
 );

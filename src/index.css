@@ -899,3 +899,50 @@ canvas { display: none !important; }
 .service-row:hover { background: var(--bg-hover); }
 .lock-card-bar { transition: width 0.4s ease; }
 @media (prefers-reduced-motion: reduce) { .kpi-tile:hover { transform: none; } }
+
+/* Radix surfaces. One overlay, one dialog, one menu, one tooltip. */
+.lab-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: rgba(2, 6, 23, 0.7);
+  backdrop-filter: blur(4px);
+}
+.lab-dialog {
+  position: fixed;
+  z-index: 91;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(28rem, calc(100vw - 2rem));
+  max-height: min(85vh, 40rem);
+  overflow: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-pop);
+}
+.lab-dialog:focus {
+  outline: none;
+}
+.lab-menu {
+  z-index: 80;
+  min-width: 14rem;
+  max-height: min(70vh, 28rem);
+  overflow: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-pop);
+  padding: 6px;
+}
+.lab-tip {
+  z-index: 100;
+  background: var(--bg-surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-float);
+  padding: 4px 8px;
+  font-size: 12px;
+}
