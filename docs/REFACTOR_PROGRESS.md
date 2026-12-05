@@ -1,0 +1,65 @@
+# Refactor progress
+
+Branch: `feat/billion-dollar-upgrade`. Mark a slice `[-]` while it is in progress and `[x]` only after its tests pass. Commit each green slice locally.
+
+## Phase 0 — safety and anchors
+
+- [x] **0.1 Git safety.** Branch created from clean `main`. Vault JSON backup: `tmp/pre-upgrade-vault-backup/20261206-024115/`.
+- [x] **0.2 Toolchain audit.** Node v26.13.1, npm 11.20.0. Rust and C compilers are absent. Ollama is up; preferred small models are not installed (see `docs/ADR-autonomous-decisions.md`). `npm run lint` passed.
+- [x] **0.3 Anchors.** `AGENTS.md`, `docs/INDEXARC_MASTER_PLAN.md`, `docs/REFACTOR_PROGRESS.md`, `docs/ADR-autonomous-decisions.md`.
+
+Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
+
+## Phase 1 — design system, Zustand, trust chrome
+
+- [ ] **1.1 Design scale.** Keep Kazma tokens in `src/index.css`. Add one radius, elevation, and focus-ring scale and route scratchpad, document, and home chrome through it. Remove one-off shadows that fight the scale. Test: `npx vitest run src/index.tokens.test.ts`.
+- [ ] **1.2 Lucide chrome.** Replace pin, lock, and protect emoji in `src/components/scratchpad/EditorPanel.tsx`, `NoteTabStrip.tsx`, and `ProtectModal.tsx` with `lucide-react` icons at a 1.75 stroke. Test: `npx vitest run src/components/scratchpad/chromeIcons.test.tsx`.
+- [ ] **1.3 Feedback and Radix.** One toast provider plus an inline check, used by copy actions. Radix dialog, dropdown, and tooltip for confirm, protect, and the scratchpad overflow menu, with Escape and focus return. Files: `src/components/app/useToasts.ts`, `src/components/feedback/`, `ConfirmModal.tsx`, `ProtectModal.tsx`, `CursorMenu.tsx`. Test: `npx vitest run src/components/feedback/`.
+- [ ] **1.4 Zustand stores.** Add `useDocumentSurfaceStore`, `useWorkspaceUiStore`, and `useVaultTrustStore`. `EditorPanel` takes the active note id plus a few callbacks, not the full prop dump. Files: `src/state/`, `EditorPanel.tsx`, `ScratchpadTab.tsx`. Test: `npx vitest run src/state/`.
+- [ ] **1.5 Vault Trust card.** Home/header card: cipher, KDF, auto-lock, last backup, emergency snapshot count, and "Verify backup restore" against a temp buffer. Files: `src/components/home/VaultTrustCard.tsx`, `server/routes/vault.ts` or the existing health route. Test: `npx vitest run src/components/home/VaultTrustCard.test.tsx`.
+
+## Phase 2 — VaultDocumentSurface and parser sandbox
+
+- [ ] **2.1 Markdown migration.** Idempotent HTML-to-CommonMark converter. Highlights become `==highlight==`. Underline and text color retire with an explicit loss report, not silent deletion of the words. Strikethrough maps to `~~ ~~`. Pre-migration snapshot hook. Files: `src/lib/noteMarkdown.ts` (replaces the HTML-only path in `src/lib/noteHtml.ts` for storage). Test: `npx vitest run src/lib/noteMarkdown.test.ts`.
+- [ ] **2.2 Surface shell.** `src/components/surface/VaultDocumentSurface.tsx` powers Scratchpad and `src/documents/DocumentApp.tsx`: breadcrumbs, format pill, line/word/character counts, find/replace, copy-block, Rich lens (TipTap) and Source lens (CodeMirror 6). External files stay read-only until "Enable disk editing". Test: `npx vitest run src/components/surface/`.
+- [ ] **2.3 CodeMirror in rich notes.** TipTap NodeView around CodeMirror 6 for fenced code. Test: `npx vitest run src/components/surface/codeBlockView.test.tsx`.
+- [ ] **2.4 Wikilinks.** Parse `[[Note Title]]`, autocomplete, click-to-open, backlinks panel. Test: `npx vitest run src/components/surface/wikilinks.test.ts`.
+- [ ] **2.5 Binary sandbox.** PDF.js (`isEvalSupported: false`), Mammoth, and ExcelJS in a worker plus sandbox iframe. CSP `default-src 'none'`. Structured `postMessage` only. No `window.api`. Extract-text action writes a vault note, never the source file. Test: `npx vitest run src/documents/sandbox/`.
+
+## Phase 3 — text intelligence
+
+- [ ] **3.1 Intelligence service.** Editor-agnostic `src/lib/intelligence/TextIntelligenceService.ts`. Tab accepts, Ctrl/Cmd+Right accepts the next word, Escape dismisses. TipTap decorations and a CodeMirror ViewPlugin. Test: `npx vitest run src/lib/intelligence/accept.test.ts`.
+- [ ] **3.2 Dictionary worker.** `cspell-lib` EN+AR in a worker. Vault lexicon from app names, env keys, tags, and note titles, wiped on lock. Test: `npx vitest run src/lib/intelligence/lexicon.test.ts`.
+- [ ] **3.3 Ollama ghost text.** LRU, 150ms debounce, AbortController, FIM `suffix` for code, `think: false` for prose. Defaults: `qwen2.5-coder:1.5b` and `qwen3.5:0.8b`, with the installed local fallback when the tag is missing. Mock HTTP server for tests. Test: `npx vitest run src/lib/intelligence/ollamaGhost.test.ts`.
+- [ ] **3.4 Embeddings.** Batched `POST /api/embed`, incremental reindex, top-3 snippets, `ai_cloud_consent` gate, silent offline degrade. Test: `npx vitest run src/lib/intelligence/embed.test.ts`.
+
+## Phase 4 — i18n and power workflows
+
+- [ ] **4.1 Arabic plurals.** Keep every key in `src/utils/i18n.ts`. Add ICU-style plural selection via `Intl.PluralRules` for the six Arabic forms, plus locale date and number formatters. Logical CSS where a physical side is currently hardcoded in editor chrome. `dir="auto"` on editor blocks. Test: `npx vitest run src/utils/i18n.plurals.test.ts`.
+- [ ] **4.2 Omnibar.** Ctrl/Cmd+K searches entries, env keys, applications, notes, files, and actions, with preview and shortcut hints. File: `src/components/CommandPaletteModal.tsx` evolved, or `src/components/omnibar/`. Test: `npx vitest run src/components/omnibar/`.
+- [ ] **4.3 Quick capture.** `globalShortcut` in `electron-main.cjs` and CLI `capture` into the unidentified triage inbox. Test: `npx vitest run server/cli.capture.test.ts`.
+- [ ] **4.4 Secret rotation.** Optional `expiresAt` on entries, expiring and expired badges, omnibar filter. Test: `npx vitest run server/hygiene.expiry.test.ts`.
+
+## Phase 5 — typed IPC, no Express listener
+
+- [ ] **5.1 Contracts.** Zod RPC modules `shared/ipc/` for `vault`, `entries`, `notes`, `files`, `search`, `ai`, `health`. Preload bindings and an in-process test transport. Test: `npx vitest run shared/ipc/`.
+- [ ] **5.2 Leave HTTP.** Move renderer callers off `fetch('http://localhost:...')` onto the typed client. Then remove the Express listener from the Electron runtime (`server.ts`, `electron-main.cjs` port bind). Test: existing route tests still pass through the in-process transport, `npx vitest run server/route-matrix.test.ts`.
+- [ ] **5.3 CLI socket.** `get`, `run`, `capture`, and `status` over a user-only Windows named pipe or a `0600` Unix socket. Frame and validate. Test: `npx vitest run server/cli.socket.test.ts`.
+
+## Phase 6 — Rust vault core
+
+- [ ] **6.1 Process boundary.** Install a host Rust toolchain if the install is non-interactive and does not change files outside the repo except the standard rustup home. `crates/vault-core` speaks to Electron `utilityProcess` over `MessageChannelMain`. Crypto does not run in the renderer.
+- [ ] **6.2 Keys.** Argon2id, wrapped keys, XChaCha20-Poly1305, AES-256-GCM v2 reader, `zeroize`. Test: `cargo test` in `crates/vault-core`.
+- [ ] **6.3 Store.** Try SQLCipher once the C toolchain exists. Otherwise the approved per-record fallback. WAL plus `VACUUM INTO` snapshots. Test: `cargo test store`.
+- [ ] **6.4 Migration and biometrics.** Checksummed v2 to v3 migration. `BiometricKeyProvider` with a deterministic mock. No OS biometric prompt in tests. Test: `cargo test migrate`.
+
+## Phase 7 — proof
+
+- [ ] **7.1 Builds.** `npm run lint`, `npm run build`, and `cargo test` when the crate exists.
+- [ ] **7.2 Suites.** `npx vitest run` and `npx playwright test`. `rg` confirms no new `.skip(` or `.only(`.
+- [ ] **7.3 Report.** Security invariants checked. `docs/RELEASE_VERIFICATION_REPORT.md` written. `git status` clean.
+
+## Decisions
+
+- Phase 4 uses `Intl.PluralRules` and the existing typed dictionary unless a Paraglide compile step drops in without a Vite rewrite. Rationale: every current key must keep resolving. Logged again if the choice changes.
+- Phase 6 does not start a SQLCipher C build while `cl`, `clang`, and `cc` are missing. Rustup may still be installed for the Rust crate. The per-record fallback is the expected store if a C compiler never appears.
