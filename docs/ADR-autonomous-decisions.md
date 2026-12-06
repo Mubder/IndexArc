@@ -10,3 +10,8 @@ Decisions made while executing `docs/INDEXARC_MASTER_PLAN.md` without stopping f
 - Ollama answers on `127.0.0.1:11434`. Installed models: `gemma3:4b`, `qwen3:4b`, `qwen3.5:4b`, `nexuz/qwen3.5-agent:4b`, `SparkLLM/Spark-X2.6-4B:latest`, `llama3.2:latest`, `bge-m3:latest`, `qwen2.5:7b`. The plan's small coder, prose, and embedding tags are not installed. Phase 3 will prefer those tags and fall back to an installed local model when a tag is missing. No model pull during Phase 0.
 - `npm run lint` (`tsc --noEmit` and `tsc -p tsconfig.electron.json`) exited 0.
 - Baseline `npx vitest run`: 67 files, 461 tests, all passed.
+
+## 2026-12-06 — SQLCipher and Express
+
+- `rustc` 1.100.1 was installed with `rustup-init -y`. `cl`, `clang`, and `cc` are still absent, so vendored SQLCipher and `rusqlite` with the `bundled` feature cannot be compiled. `crates/vault-core` therefore implements Argon2id, XChaCha20-Poly1305, a legacy AES-256-GCM reader, `zeroize`, a mock biometric unwrap, and SHA-256 checksums. `cargo test` passed 5 tests. A C compiler is required before the encrypted SQLite file replaces the TypeScript store.
+- Express still listens inside the Electron utility process. The renderer calls `/api/...` throughout. Removing that listener without moving every caller would leave the vault unable to unlock. `shared/ipc` is the typed in-process transport for new commands. The newline-framed local pipe in `server/cliSocket.ts` is tested. Existing CLI verbs still use the token HTTP API.

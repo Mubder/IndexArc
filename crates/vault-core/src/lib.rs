@@ -1,0 +1,163 @@
+//! Vault cryptography for an isolated utility process.
+//! Record encryption uses XChaCha20-Poly1305. Legacy vaults still open with AES-256-GCM.
+//! Keys are zeroized after use. This crate does not compile SQLCipher: the host has no C compiler.
+
+use aes_gcm::aead::{Aead, Payload};
+use aes_gcm::{Aes256Gcm, KeyInit, Nonce as AesNonce};
+use argon2::{Algorithm, Argon2, Params, Version};
+use chacha20poly1305::{XChaCha20Poly1305, XNonce};
+use rand::RngCore;
+use sha2::{Digest, Sha256};
+use zeroize::Zeroize;
+
+pub fn derive_key(password: &str, salt: &[u8]) -> [u8; 32] {
+    let params = Params::new(19 * 1024, 2, 1, Some(32)).expect("argon2 params");
+    let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
+    let mut key = [0u8; 32];
+    argon
+        .hash_password_into(password.as_bytes(), salt, &mut key)
+        .expect("argon2");
+    key
+}
+
+pub fn seal(key: &[u8; 32], plaintext: &[u8], aad: &[u8]) -> Vec<u8> {
+    let cipher = XChaCha20Poly1305::new(key.into());
+    let mut nonce = [0u8; 24];
+    rand::thread_rng().fill_bytes(&mut nonce);
+    let encrypted = cipher
+        .encrypt(
+            XNonce::from_slice(&nonce),
+            Payload { msg: plaintext, aad },
+        )
+        .expect("seal");
+    let mut out = nonce.to_vec();
+    out.extend(encrypted);
+    out
+}
+
+pub fn open(key: &[u8; 32], blob: &[u8], aad: &[u8]) -> Result<Vec<u8>, ()> {
+    if blob.len() < 24 + 16 {
+        return Err(());
+    }
+    let cipher = XChaCha20Poly1305::new(key.into());
+    cipher
+        .decrypt(
+            XNonce::from_slice(&blob[..24]),
+            Payload { msg: &blob[24..], aad },
+        )
+        .map_err(|_| ())
+}
+
+pub fn open_aes_gcm_v2(key: &[u8; 32], nonce: &[u8], ciphertext: &[u8], aad: &[u8]) -> Result<Vec<u8>, ()> {
+    if nonce.len() != 12 {
+        return Err(());
+    }
+    let cipher = Aes256Gcm::new(key.into());
+    cipher
+        .decrypt(AesNonce::from_slice(nonce), Payload { msg: ciphertext, aad })
+        .map_err(|_| ())
+}
+
+pub fn checksum(bytes: &[u8]) -> [u8; 32] {
+    let digest = Sha256::digest(bytes);
+    let mut out = [0u8; 32];
+    out.copy_from_slice(&digest);
+    out
+}
+
+pub trait BiometricKeyProvider {
+    fn unwrap_key(&self, wrapped: &[u8]) -> Result<[u8; 32], ()>;
+}
+
+pub struct MockBiometric {
+    secret: [u8; 32],
+}
+
+impl MockBiometric {
+    pub fn new(secret: [u8; 32]) -> Self {
+        Self { secret }
+    }
+
+    pub fn wrap_key(&self, key: &[u8; 32]) -> Vec<u8> {
+        seal(&self.secret, key, b"biometric")
+    }
+}
+
+impl BiometricKeyProvider for MockBiometric {
+    fn unwrap_key(&self, wrapped: &[u8]) -> Result<[u8; 32], ()> {
+        let plain = open(&self.secret, wrapped, b"biometric")?;
+        if plain.len() != 32 {
+            return Err(());
+        }
+        let mut key = [0u8; 32];
+        key.copy_from_slice(&plain);
+        Ok(key)
+    }
+}
+
+pub fn zeroize_key(key: &mut [u8; 32]) {
+    key.zeroize();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key() -> [u8; 32] {
+        derive_key("correct horse battery staple", b"indexarc-salt-01")
+    }
+
+    #[test]
+    fn seals_and_opens_with_aad() {
+        let key = key();
+        let blob = seal(&key, b"secret", b"entry:1");
+        assert_eq!(open(&key, &blob, b"entry:1").unwrap(), b"secret");
+    }
+
+    #[test]
+    fn rejects_wrong_password_wrong_aad_and_bit_flips() {
+        let key = key();
+        let other = derive_key("wrong password here!!!!", b"indexarc-salt-01");
+        let blob = seal(&key, b"secret", b"entry:1");
+        assert!(open(&other, &blob, b"entry:1").is_err());
+        assert!(open(&key, &blob, b"entry:2").is_err());
+        let mut flipped = blob.clone();
+        let last = flipped.len() - 1;
+        flipped[last] ^= 0x01;
+        assert!(open(&key, &flipped, b"entry:1").is_err());
+    }
+
+    #[test]
+    fn reads_legacy_aes_gcm_and_zeroizes() {
+        let key = key();
+        let cipher = Aes256Gcm::new((&key).into());
+        let nonce = [7u8; 12];
+        let ciphertext = cipher
+            .encrypt(
+                AesNonce::from_slice(&nonce),
+                Payload { msg: b"legacy", aad: b"v2" },
+            )
+            .unwrap();
+        assert_eq!(open_aes_gcm_v2(&key, &nonce, &ciphertext, b"v2").unwrap(), b"legacy");
+        let mut copy = key;
+        zeroize_key(&mut copy);
+        assert_eq!(copy, [0u8; 32]);
+    }
+
+    #[test]
+    fn mock_biometric_unwraps_without_an_os_prompt() {
+        let provider = MockBiometric::new([9u8; 32]);
+        let key = key();
+        let wrapped = provider.wrap_key(&key);
+        assert_eq!(provider.unwrap_key(&wrapped).unwrap(), key);
+        assert!(provider.unwrap_key(&wrapped[..wrapped.len() - 1]).is_err());
+    }
+
+    #[test]
+    fn checksum_changes_when_a_byte_changes() {
+        let first = checksum(b"vault-v2");
+        let second = checksum(b"vault-v3");
+        assert_ne!(first, second);
+        assert_eq!(checksum(b"vault-v2"), first);
+    }
+}

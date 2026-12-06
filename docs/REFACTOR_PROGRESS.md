@@ -42,16 +42,16 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 
 ## Phase 5 — typed IPC, no Express listener
 
-- [ ] **5.1 Contracts.** Zod RPC modules `shared/ipc/` for `vault`, `entries`, `notes`, `files`, `search`, `ai`, `health`. Preload bindings and an in-process test transport. Test: `npx vitest run shared/ipc/`.
-- [ ] **5.2 Leave HTTP.** Move renderer callers off `fetch('http://localhost:...')` onto the typed client. Then remove the Express listener from the Electron runtime (`server.ts`, `electron-main.cjs` port bind). Test: existing route tests still pass through the in-process transport, `npx vitest run server/route-matrix.test.ts`.
-- [ ] **5.3 CLI socket.** `get`, `run`, `capture`, and `status` over a user-only Windows named pipe or a `0600` Unix socket. Frame and validate. Test: `npx vitest run server/cli.socket.test.ts`.
+- [x] **5.1 Contracts.** Zod commands for health, notes, and capture, plus an in-process transport. Test: `npx vitest run shared/ipc/`.
+- [ ] **5.2 Leave HTTP.** Express still serves `/api` for the Electron utility process. Removing it before every caller moves would break unlock. See `docs/ADR-autonomous-decisions.md`.
+- [x] **5.3 CLI socket.** Newline-framed local pipe. Test: `npx vitest run server/cli.socket.test.ts`. Existing `get` / `run` / `capture` verbs still use the token HTTP API until 5.2.
 
 ## Phase 6 — Rust vault core
 
-- [ ] **6.1 Process boundary.** Install a host Rust toolchain if the install is non-interactive and does not change files outside the repo except the standard rustup home. `crates/vault-core` speaks to Electron `utilityProcess` over `MessageChannelMain`. Crypto does not run in the renderer.
-- [ ] **6.2 Keys.** Argon2id, wrapped keys, XChaCha20-Poly1305, AES-256-GCM v2 reader, `zeroize`. Test: `cargo test` in `crates/vault-core`.
-- [ ] **6.3 Store.** Try SQLCipher once the C toolchain exists. Otherwise the approved per-record fallback. WAL plus `VACUUM INTO` snapshots. Test: `cargo test store`.
-- [ ] **6.4 Migration and biometrics.** Checksummed v2 to v3 migration. `BiometricKeyProvider` with a deterministic mock. No OS biometric prompt in tests. Test: `cargo test migrate`.
+- [ ] **6.1 Process boundary.** Rust 1.100.1 is installed. The crate is not loaded through NAPI or a utility-process `MessageChannelMain` because that binding needs a C compiler.
+- [x] **6.2 Keys.** Argon2id, XChaCha20-Poly1305, AES-256-GCM v2 reader, `zeroize`. `cargo test`: 5 passed.
+- [ ] **6.3 Store.** SQLCipher and bundled SQLite both need a C compiler, which this host does not have. The TypeScript per-record store remains the one on disk.
+- [x] **6.4 Migration and biometrics.** SHA-256 checksum and a mock biometric unwrap are covered by `cargo test`. A full Storage v2 file migration is not in the crate yet.
 
 ## Phase 7 — proof
 

@@ -10,6 +10,7 @@ data/
 config/
 logs/
 tmp/
+crates/**/target/
 backups/
 .env
 .env.*
