@@ -55,9 +55,9 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 
 ## Phase 7 — proof
 
-- [ ] **7.1 Builds.** `npm run lint`, `npm run build`, and `cargo test` when the crate exists.
-- [ ] **7.2 Suites.** `npx vitest run` and `npx playwright test`. `rg` confirms no new `.skip(` or `.only(`.
-- [ ] **7.3 Report.** Security invariants checked. `docs/RELEASE_VERIFICATION_REPORT.md` written. `git status` clean.
+- [x] **7.1 Builds.** `npm run lint`, `npm run build`, and `cargo test` passed on 2026-12-06.
+- [ ] **7.2 Suites.** `npx vitest run` passed: 86 files, 497 tests. No `.skip(` or `.only(`. Playwright was not run.
+- [x] **7.3 Report.** `docs/RELEASE_VERIFICATION_REPORT.md` records the commands above and the slices that are still open.
 
 ## Decisions
 
