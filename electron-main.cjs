@@ -1085,6 +1085,14 @@ function spawnBackend(preferredPort) {
       }
       return;
     }
+    if (msg.type === "napi") {
+      console.log(
+        msg.roundTrip
+          ? `[backend] vault-core napi ${msg.version} ready`
+          : `[backend] vault-core napi addon was not loaded${msg.error ? `: ${msg.error}` : ""}`
+      );
+      return;
+    }
     if (msg.type === "sse" && msg.event) {
       for (const win of [mainWindow, docWindow]) {
         if (win && !win.isDestroyed()) win.webContents.send("server-event", { event: msg.event, data: msg.data });

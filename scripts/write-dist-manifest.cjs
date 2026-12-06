@@ -10,7 +10,7 @@ const { MANIFEST_NAME, hashDist } = require("../shared/verify-dist.cjs");
 const root = process.cwd();
 const distDir = path.join(root, "dist");
 const files = hashDist(distDir);
-for (const required of ["server.cjs", "pdf.worker.mjs"]) {
+for (const required of ["server.cjs", "pdf.worker.mjs", "vault-core.node"]) {
   if (!files[required]) {
     console.error(`[build] dist manifest: dist/${required} is missing — run the full build`);
     process.exit(1);

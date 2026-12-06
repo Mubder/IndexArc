@@ -68,7 +68,7 @@ function verifyDist(distDir, manifestPath) {
     return { ok: false, reason: "manifest malformed", problems: [manifestPath] };
   }
   const entries = Object.entries(manifest.files);
-  const required = ["server.cjs", "pdf.worker.mjs"];
+  const required = ["server.cjs", "pdf.worker.mjs", "vault-core.node"];
   /** @type {string[]} */
   const problems = required.filter((r) => !(r in manifest.files)).map((r) => `${r}: not listed in manifest`);
   for (const [rel, expected] of entries) {

@@ -1,6 +1,7 @@
 //! Vault cryptography for an isolated utility process.
 //! Record encryption uses XChaCha20-Poly1305. Legacy vaults still open with AES-256-GCM.
-//! Keys are zeroized after use. This crate does not compile SQLCipher: the host has no C compiler.
+//! Keys are zeroized after use. SQLCipher is not compiled in this crate.
+//! The Node-API exports are built into the cdylib and left out of `cargo test`.
 
 use aes_gcm::aead::{Aead, Payload};
 use aes_gcm::{Aes256Gcm, KeyInit, Nonce as AesNonce};
@@ -10,6 +11,8 @@ use rand::RngCore;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
 
+#[cfg(not(test))]
+mod node_api;
 mod store;
 pub use store::RecordStore;
 

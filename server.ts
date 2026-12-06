@@ -16,6 +16,7 @@ import { recordCrash } from "./server/diagnostics.js";
 import { electronBindsTcp, invokeApp } from "./server/invokeApp.js";
 import { listenCommandPipe } from "./server/cliSocket.js";
 import { setSseBridge } from "./server/routes/sse.js";
+import { vaultCoreReady } from "./server/vaultNative.js";
 import os from "os";
 
 const paths = ensurePortableLayout();
@@ -98,6 +99,21 @@ process.on("uncaughtException", (err: any) => {
   shutdown(1);
 });
 const { app } = createApp({ paths, store, audit, watchers });
+
+try {
+  const native = vaultCoreReady();
+  if (native?.roundTrip) addLog("SYSTEM", `vault-core napi ${native.version} ready`);
+  else addLog("SYSTEM", "vault-core napi addon was not loaded");
+  parentPort?.postMessage({
+    type: "napi",
+    version: native?.version ?? null,
+    roundTrip: Boolean(native?.roundTrip),
+  });
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  addLog("SYSTEM", `vault-core napi failed: ${message}`);
+  parentPort?.postMessage({ type: "napi", version: null, roundTrip: false, error: message });
+}
 
 addLog("SYSTEM", `IndexArc Vault portable root: ${paths.root}`);
 addLog("SYSTEM", `Data → ${paths.dataDir} | Config → ${paths.configDir}`);

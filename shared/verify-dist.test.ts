@@ -18,6 +18,7 @@ describe("verify-dist", () => {
     fs.mkdirSync(path.join(dist, "assets"), { recursive: true });
     fs.writeFileSync(path.join(dist, "server.cjs"), "module.exports = 1;");
     fs.writeFileSync(path.join(dist, "pdf.worker.mjs"), "export {};");
+    fs.writeFileSync(path.join(dist, "vault-core.node"), "native");
     fs.writeFileSync(path.join(dist, "assets", "index.js"), "console.log(1)");
     fs.writeFileSync(path.join(dist, "server.cjs.map"), "{}");
     manifest = path.join(root, "dist-manifest.json");
@@ -27,11 +28,11 @@ describe("verify-dist", () => {
   afterEach(() => fs.rmSync(root, { recursive: true, force: true }));
 
   it("hashes every shipped file except source maps", () => {
-    expect(Object.keys(hashDist(dist))).toEqual(["assets/index.js", "pdf.worker.mjs", "server.cjs"]);
+    expect(Object.keys(hashDist(dist))).toEqual(["assets/index.js", "pdf.worker.mjs", "server.cjs", "vault-core.node"]);
   });
 
   it("accepts an untouched dist", () => {
-    expect(verifyDist(dist, manifest)).toEqual({ ok: true, checked: 3 });
+    expect(verifyDist(dist, manifest)).toEqual({ ok: true, checked: 4 });
   });
 
   it("rejects a modified server bundle", () => {

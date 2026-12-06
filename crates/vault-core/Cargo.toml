@@ -2,14 +2,22 @@
 name = "vault-core"
 version = "0.1.0"
 edition = "2021"
-description = "IndexArc vault cryptography. SQLCipher is not compiled on hosts without a C toolchain."
+description = "IndexArc vault cryptography, also built as a Node-API addon."
 license = "GPL-3.0-only"
+
+[lib]
+crate-type = ["cdylib", "rlib"]
 
 [dependencies]
 aes-gcm = "0.10"
 argon2 = "0.5"
 chacha20poly1305 = "0.10"
+napi = { version = "2.16", default-features = false, features = ["napi4"] }
+napi-derive = "2.16"
 rand = "0.8"
 rusqlite = { version = "0.32", features = ["bundled"] }
 sha2 = "0.10"
 zeroize = { version = "1", features = ["derive"] }
+
+[build-dependencies]
+napi-build = "2"

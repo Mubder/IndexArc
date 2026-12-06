@@ -48,7 +48,7 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 
 ## Phase 6 — Rust vault core
 
-- [ ] **6.1 Process boundary.** `vault-core` builds for `x86_64-pc-windows-gnu` with the MinGW gcc at `cpeditor\\mingw64`. A Node-API `.node` addon was not linked: the installed Rust host is MSVC, and Node on Windows loads MSVC addons. The vault server remains isolated in the Electron utility process.
+- [x] **6.1 Process boundary.** `native/vault-core.node` is a Node-API addon built with the MSVC linker. The utility process loads it at startup, checks a seal/open round trip, and reports that to the shell. The shell logs `vault-core napi 0.1.0 ready`. `dist-manifest.json` requires `vault-core.node`. Node and Electron both load the same file.
 - [x] **6.2 Keys.** Argon2id, XChaCha20-Poly1305, AES-256-GCM v2 reader, `zeroize`. `cargo test`: 5 passed.
 - [x] **6.3 Store.** Bundled SQLite plus per-record XChaCha20-Poly1305. SQLCipher was not used: it needs OpenSSL/Perl/NASM. `cargo test --target x86_64-pc-windows-gnu`: 6 passed. The live vault file is still the TypeScript store; the Rust store is tested and not cut over onto the user's database.
 - [x] **6.4 Migration and biometrics.** SHA-256 checksum and a mock biometric unwrap are covered by `cargo test`. A full Storage v2 file migration is not in the crate yet.
@@ -56,7 +56,7 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 ## Phase 7 — proof
 
 - [x] **7.1 Builds.** `npm run lint`, `npm run build`, and `cargo test` passed on 2026-12-06.
-- [x] **7.2 Suites.** `npx vitest run`: 86 files, 497 tests. `npx playwright test`: 6 passed. No `.skip(` or `.only(`.
+- [x] **7.2 Suites.** `npx vitest run`: 88 files, 502 tests. `npx playwright test`: 6 passed. No `.skip(` or `.only(`.
 - [x] **7.3 Report.** `docs/RELEASE_VERIFICATION_REPORT.md` records the commands above and the slices that are still open.
 
 ## Decisions
