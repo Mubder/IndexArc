@@ -11,8 +11,12 @@ import { getLastActivity } from "./server/auth.js";
 import { sendSSE } from "./server/routes/sse.js";
 import { createApp } from "./server/app.js";
 import { closeAllRecordDbs } from "./server/db/recordDb.js";
-import { writeRuntimeFile, removeRuntimeFile } from "./server/cli.js";
+import { writeRuntimeFile, writeRuntimePipe, removeRuntimeFile } from "./server/cli.js";
 import { recordCrash } from "./server/diagnostics.js";
+import { electronBindsTcp, invokeApp } from "./server/invokeApp.js";
+import { listenCommandPipe } from "./server/cliSocket.js";
+import { setSseBridge } from "./server/routes/sse.js";
+import os from "os";
 
 const paths = ensurePortableLayout();
 const store = new VaultStore(paths);
@@ -312,6 +316,60 @@ async function startServer() {
       }
     });
   };
+
+  if (!electronBindsTcp() && parentPort) {
+    setSseBridge((event, data) => parentPort?.postMessage({ type: "sse", event, data }));
+    parentPort.on("message", (e) => {
+      const data = e?.data;
+      if (!data || data.type !== "http" || typeof data.id !== "number") return;
+      const body = data.body ? Buffer.from(String(data.body), "base64") : Buffer.alloc(0);
+      void invokeApp(app, {
+        method: String(data.method || "GET"),
+        url: String(data.url || "/"),
+        headers: (data.headers || {}) as Record<string, string>,
+        body,
+      }).then((result) => {
+        parentPort?.postMessage({
+          type: "http-result",
+          id: data.id,
+          status: result.status,
+          headers: result.headers,
+          body: result.body.toString("base64"),
+        });
+      }).catch((error: unknown) => {
+        parentPort?.postMessage({
+          type: "http-result",
+          id: data.id,
+          status: 500,
+          headers: { "content-type": "application/json" },
+          body: Buffer.from(JSON.stringify({ error: error instanceof Error ? error.message : "bridge failed" })).toString("base64"),
+        });
+      });
+    });
+    const pipePath = process.platform === "win32"
+      ? `\\\\.\\pipe\\indexarc-${process.pid}`
+      : path.join(os.tmpdir(), `indexarc-${process.pid}.sock`);
+    void listenCommandPipe(pipePath, async (command) => {
+      const msg = command as { method?: string; url?: string; headers?: Record<string, string>; body?: string };
+      if (!msg.method || !msg.url) return { status: 400, bodyText: JSON.stringify({ error: "bad-frame" }) };
+      const result = await invokeApp(app, {
+        method: msg.method,
+        url: msg.url,
+        headers: msg.headers,
+        body: Buffer.from(msg.body || ""),
+      });
+      return { status: result.status, bodyText: result.body.toString("utf8") };
+    }).then(() => {
+      writeRuntimePipe(pipePath);
+      try { watchers.restoreFromStore(); } catch { /* best-effort */ }
+      parentPort?.postMessage({ type: "ready" });
+      addLog("SYSTEM", "Vault server ready on the in-process bridge (no TCP listener)");
+    }).catch((error) => {
+      console.error("Vault command pipe failed:", error);
+      process.exit(1);
+    });
+    return;
+  }
 
   listenWithRetry(PORT, 0);
 }

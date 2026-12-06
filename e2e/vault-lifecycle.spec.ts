@@ -26,7 +26,7 @@ async function appWindow(app: ElectronApplication, timeoutMs = 60_000): Promise<
   // Not the Files window either: launching via Playwright passes
   // electron-main.cjs in argv, which the app opens as a document — that
   // window is also served over http and can win the race to load first.
-  const isApp = (p: Page) => /^http:\/\/(127\.0\.0\.1|localhost):\d+\//.test(p.url()) && !/surface=docs/.test(p.url());
+  const isApp = (p: Page) => /^(indexarc:\/\/app\/|http:\/\/(127\.0\.0\.1|localhost):\d+\/)/.test(p.url()) && !/surface=docs/.test(p.url());
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     const found = app.windows().find(isApp);

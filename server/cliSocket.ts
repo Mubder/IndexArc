@@ -20,11 +20,13 @@ export function listenCommandPipe(
         buffer = buffer.slice(split + 1);
         let response: unknown;
         try {
-          response = handle(JSON.parse(line));
+          Promise.resolve(handle(JSON.parse(line))).then(
+            (value) => socket.write(`${JSON.stringify(value)}\n`),
+            () => socket.write(`${JSON.stringify({ ok: false, error: "bad-frame" })}\n`),
+          );
         } catch {
-          response = { ok: false, error: "bad-frame" };
+          socket.write(`${JSON.stringify({ ok: false, error: "bad-frame" })}\n`);
         }
-        socket.write(`${JSON.stringify(response)}\n`);
         split = buffer.indexOf("\n");
       }
     });

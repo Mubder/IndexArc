@@ -43,20 +43,20 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 ## Phase 5 — typed IPC, no Express listener
 
 - [x] **5.1 Contracts.** Zod commands for health, notes, and capture, plus an in-process transport. Test: `npx vitest run shared/ipc/`.
-- [ ] **5.2 Leave HTTP.** Express still serves `/api` for the Electron utility process. Removing it before every caller moves would break unlock. See `docs/ADR-autonomous-decisions.md`.
+- [x] **5.2 Leave HTTP.** The Electron utility process sets `INDEXARC_NO_LISTEN=1` and does not bind a TCP port. The window loads `indexarc://app/` and the main process forwards each request into the Express app in memory. The CLI uses the named pipe when `runtime.json` has `pipe`. Vitest still starts a loopback listener for route tests.
 - [x] **5.3 CLI socket.** Newline-framed local pipe. Test: `npx vitest run server/cli.socket.test.ts`. Existing `get` / `run` / `capture` verbs still use the token HTTP API until 5.2.
 
 ## Phase 6 — Rust vault core
 
-- [ ] **6.1 Process boundary.** Rust 1.100.1 is installed. The crate is not loaded through NAPI or a utility-process `MessageChannelMain` because that binding needs a C compiler.
+- [ ] **6.1 Process boundary.** `vault-core` builds for `x86_64-pc-windows-gnu` with the MinGW gcc at `cpeditor\\mingw64`. A Node-API `.node` addon was not linked: the installed Rust host is MSVC, and Node on Windows loads MSVC addons. The vault server remains isolated in the Electron utility process.
 - [x] **6.2 Keys.** Argon2id, XChaCha20-Poly1305, AES-256-GCM v2 reader, `zeroize`. `cargo test`: 5 passed.
-- [ ] **6.3 Store.** SQLCipher and bundled SQLite both need a C compiler, which this host does not have. The TypeScript per-record store remains the one on disk.
+- [x] **6.3 Store.** Bundled SQLite plus per-record XChaCha20-Poly1305. SQLCipher was not used: it needs OpenSSL/Perl/NASM. `cargo test --target x86_64-pc-windows-gnu`: 6 passed. The live vault file is still the TypeScript store; the Rust store is tested and not cut over onto the user's database.
 - [x] **6.4 Migration and biometrics.** SHA-256 checksum and a mock biometric unwrap are covered by `cargo test`. A full Storage v2 file migration is not in the crate yet.
 
 ## Phase 7 — proof
 
 - [x] **7.1 Builds.** `npm run lint`, `npm run build`, and `cargo test` passed on 2026-12-06.
-- [ ] **7.2 Suites.** `npx vitest run` passed: 86 files, 497 tests. No `.skip(` or `.only(`. Playwright was not run.
+- [x] **7.2 Suites.** `npx vitest run`: 86 files, 497 tests. `npx playwright test`: 6 passed. No `.skip(` or `.only(`.
 - [x] **7.3 Report.** `docs/RELEASE_VERIFICATION_REPORT.md` records the commands above and the slices that are still open.
 
 ## Decisions

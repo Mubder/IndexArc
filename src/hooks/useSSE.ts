@@ -19,6 +19,16 @@ export function useSSE(onMessage: (msg: SSEMessage) => void) {
   const unmountedRef = useRef(false);
 
   const connect = useCallback(() => {
+    const bridge = window.electronAPI?.onServerEvent;
+    if (bridge) {
+      const off = bridge((msg) => {
+        if (msg.event === "connected" || msg.event === "vault-changed" || msg.event === "entries-changed" || msg.event === "folders-changed" || msg.event === "settings-changed") {
+          onMessageRef.current({ event: msg.event, data: msg.data });
+        }
+      });
+      sourceRef.current = { close: () => off?.() } as EventSource;
+      return;
+    }
     if (sourceRef.current) {
       sourceRef.current.close();
     }

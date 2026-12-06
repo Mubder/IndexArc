@@ -70,7 +70,7 @@ function consumeSseTicket(t: unknown): boolean {
 }
 
 // CLI token verification is injected by the app (it needs the vault key).
-const CLI_PATHS = new Set(["/cli/secret", "/cli/env"]);
+const CLI_PATHS = new Set(["/cli/secret", "/cli/env", "/cli/capture"]);
 export type CliVerifier = (presented: string) => { id: string; name: string } | null | "locked";
 let cliVerifier: CliVerifier | null = null;
 export function setCliVerifier(fn: CliVerifier | null) {

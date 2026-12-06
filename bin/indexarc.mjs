@@ -17,6 +17,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import net from "node:net";
 import { spawn } from "node:child_process";
 
 const EXIT = { ok: 0, error: 1, usage: 2, locked: 3, auth: 4 };
@@ -55,6 +56,51 @@ function parseArgs(argv) {
   return out;
 }
 
+function readRuntime() {
+  try {
+    return JSON.parse(fs.readFileSync(runtimeFile, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function pipeRequest(pipePath, method, requestPath, body) {
+  const token = readToken();
+  const payload = {
+    method,
+    url: requestPath,
+    headers: {
+      host: "127.0.0.1",
+      authorization: `Bearer ${token}`,
+      ...(body ? { "content-type": "application/json" } : {}),
+    },
+    body: body ? JSON.stringify(body) : "",
+  };
+  return new Promise((resolve, reject) => {
+    const socket = net.connect(pipePath);
+    let buf = "";
+    const fail = (error) => {
+      socket.destroy();
+      reject(error);
+    };
+    socket.on("error", fail);
+    socket.on("data", (chunk) => {
+      buf += chunk.toString("utf8");
+      const split = buf.indexOf("\n");
+      if (split < 0) return;
+      socket.end();
+      let msg;
+      try { msg = JSON.parse(buf.slice(0, split)); } catch (error) { fail(error); return; }
+      const data = (() => { try { return JSON.parse(msg.bodyText || "{}"); } catch { return {}; } })();
+      if (msg.status === 423) throw new CliError("The vault is locked. Unlock IndexArc and try again.", EXIT.locked);
+      if (msg.status === 401) throw new CliError("The CLI token was rejected (revoked, or the master password changed). Create a new one in Settings → CLI access.", EXIT.auth);
+      if (msg.status >= 400) throw new CliError(data.error || `Request failed (${msg.status})`);
+      resolve(data);
+    });
+    socket.write(`${JSON.stringify(payload)}\n`);
+  });
+}
+
 function serverUrl(flags) {
   if (flags.url) return flags.url.replace(/\/+$/, "");
   if (process.env.INDEXARC_URL) return process.env.INDEXARC_URL.replace(/\/+$/, "");
@@ -77,6 +123,10 @@ function readToken() {
 }
 
 async function api(flags, method, p, body) {
+  if (!flags.url && !process.env.INDEXARC_URL) {
+    const runtime = readRuntime();
+    if (runtime?.pipe) return pipeRequest(runtime.pipe, method, p, body);
+  }
   const url = serverUrl(flags) + p;
   const token = readToken();
   let res;

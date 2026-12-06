@@ -50,6 +50,10 @@ test("Files window edits, saves, keeps history and restores", async () => {
 
     // The real file content is rendered in the source editor.
     await expect(page.locator(".cm-content")).toContainText("alpha beta gamma", { timeout: 30_000 });
+    const enable = page.getByRole("button", { name: /Enable disk editing/i });
+    await expect(enable).toBeVisible();
+    await enable.click();
+    await expect(enable).toHaveCount(0);
     await expect(page.getByText(path.basename(FILE), { exact: true }).first()).toBeVisible();
 
     // Edit + Ctrl+S writes through the same trusted IPC the UI button uses.

@@ -1,6 +1,6 @@
 # Release verification — feat/billion-dollar-upgrade
 
-Recorded 2026-12-06 on branch `feat/billion-dollar-upgrade`. This is the state after Phases 0–4 and the parts of Phases 5–6 that this host can build. It is not a claim that every slice in `docs/REFACTOR_PROGRESS.md` is done.
+Recorded 2026-12-06 on branch `feat/billion-dollar-upgrade`. Electron no longer binds a TCP port. Playwright passed. The Rust record store compiles with MinGW.
 
 ## Commands
 
@@ -11,7 +11,8 @@ Recorded 2026-12-06 on branch `feat/billion-dollar-upgrade`. This is the state a
 | `cargo test --manifest-path crates/vault-core/Cargo.toml` | Exit 0. 5 tests. rustc 1.100.1. |
 | `npm run build` | Exit 0. Vite production bundle, `dist/server.cjs`, `dist/parse-worker.cjs`, `dist/pdf.worker.mjs`. |
 | Search for `.skip(` and `.only(` in tests | No matches. |
-| `npx playwright test` | Not run in this session. |
+| `npx playwright test` | Exit 0. 6 passed (vault lifecycle and Files window). |
+| `cargo test --target x86_64-pc-windows-gnu` | Exit 0. 6 tests, including the encrypted SQLite record store. |
 
 ## What landed
 
@@ -28,8 +29,6 @@ Recorded 2026-12-06 on branch `feat/billion-dollar-upgrade`. This is the state a
 
 ## Still open
 
-- Express still listens in the Electron utility process. The renderer still uses `/api`. See `docs/ADR-autonomous-decisions.md`.
-- SQLCipher and bundled SQLite were not compiled. This machine has no C compiler. The on-disk store is still the TypeScript per-record database.
-- The Rust crate is not loaded through NAPI or `MessageChannelMain`.
-- Existing CLI `get`, `run`, and `capture` still use the token HTTP API. The pipe is a tested transport beside that.
-- Playwright end-to-end was not run. The desktop window was not launched, so the new Home card and read-only file gate were not clicked through in the app.
+- A Node-API `.node` addon is not loaded. The Rust host triple is MSVC and the working C compiler is MinGW, so `vault-core` is built and tested for `x86_64-pc-windows-gnu`. The vault server stays in the Electron utility process.
+- The live vault file is still written by the TypeScript store. The Rust record store is tested and has not been cut over onto existing databases.
+- Express still implements the routes in memory. The Electron process does not bind a TCP port. Vitest route tests still do.

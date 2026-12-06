@@ -11,7 +11,7 @@ import { sql } from "@codemirror/lang-sql";
 import { yaml } from "@codemirror/lang-yaml";
 import { bracketMatching, defaultHighlightStyle, indentOnInput, syntaxHighlighting } from "@codemirror/language";
 import { highlightSelectionMatches } from "@codemirror/search";
-import { EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorState, type Extension } from "@codemirror/state";
 import { EditorView, drawSelection, highlightActiveLine, highlightActiveLineGutter, keymap, lineNumbers } from "@codemirror/view";
 import { normalizePastedPlain, plainToSimpleHtml } from "../lib/clipboardText";
 import { copyTextToClipboard } from "../lib/clipboard";
@@ -88,6 +88,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
   onCopyBlockResult?: (ok: boolean, block: CopyBlock, index: number) => void;
 }>(function SourceEditor({ value, ext, normalizePaste, readOnly, onChange, onCaret, copyBlockLabel, copyBlockCopiedLabel, onCopyBlockResult }, ref) {
   const host = useRef<HTMLDivElement>(null);
+  const editableSlot = useRef(new Compartment());
   const viewRef = useRef<EditorView | null>(null);
   const onChangeRef = useRef(onChange);
   const onCaretRef = useRef(onCaret);
@@ -162,7 +163,7 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
       highlightSelectionMatches(),
       keymap.of([...closeBracketsKeymap, ...defaultKeymap, ...historyKeymap, indentWithTab]),
       EditorView.lineWrapping,
-      EditorView.editable.of(!readOnly),
+      editableSlot.current.of(EditorView.editable.of(!readOnly)),
       syntaxHighlighting(defaultHighlightStyle, { fallback: true }),
       editorTheme,
       ...languageFor(ext),
@@ -304,6 +305,12 @@ export const SourceEditor = forwardRef<SourceEditorHandle, {
     // Mount once per file extension / reload. `value` is the initial document.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    viewRef.current?.dispatch({
+      effects: editableSlot.current.reconfigure(EditorView.editable.of(!readOnly)),
+    });
+  }, [readOnly]);
 
   return <div ref={host} className="w-full h-full min-h-0 overflow-hidden" dir="auto" />;
 });

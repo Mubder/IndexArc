@@ -9,6 +9,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
   startOllama: () => ipcRenderer.invoke("start-ollama"),
   openExternal: (/** @type {string} */ url) => ipcRenderer.invoke("open-external", url),
   getApiToken: () => ipcRenderer.invoke("get-api-token"),
+  onServerEvent: (/** @type {(msg: { event: string, data: unknown }) => void} */ cb) => {
+    /** @param {unknown} _e @param {{ event: string, data: unknown }} msg */
+    const handler = (_e, msg) => { try { cb(msg); } catch {} };
+    ipcRenderer.on("server-event", handler);
+    return () => ipcRenderer.removeListener("server-event", handler);
+  },
   copyText: (/** @type {string} */ text, /** @type {number | undefined} */ clearAfterMs, /** @type {string | undefined} */ html) => ipcRenderer.invoke("copy-text", text, clearAfterMs, html),
   readDocFile: (/** @type {string} */ filePath) => ipcRenderer.invoke("docs-read", filePath),
   pickDocFiles: () => ipcRenderer.invoke("docs-pick"),

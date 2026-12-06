@@ -23,6 +23,9 @@ describe("IPC sender trust", () => {
     [`https://127.0.0.1:${PORT}/`, false],
     [`http://127.0.0.2:${PORT}/`, false],
     [`http://evil.example:${PORT}/`, false],
+    ["indexarc://app/", true],
+    ["indexarc://app/?surface=docs", true],
+    ["indexarc://other/", false],
     [`file:///C:/app/index.html`, false],
     ["not a url", false],
   ])("isAppUrl(%s) → %s", (u, ok) => {

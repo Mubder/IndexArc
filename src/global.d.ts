@@ -6,6 +6,7 @@ interface ElectronAPI {
   startOllama: () => Promise<boolean>;
   openExternal: (url: string) => Promise<boolean>;
   getApiToken: () => Promise<string | null>;
+  onServerEvent?: (cb: (msg: { event: string; data: unknown }) => void) => () => void;
   copyText: (text: string, clearAfterMs?: number, html?: string) => Promise<boolean>;
   readDocFile?: (filePath: string) => Promise<DocFilePayload | null>;
   pickDocFiles?: () => Promise<string[]>;

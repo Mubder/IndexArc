@@ -8,7 +8,15 @@ import { BODIES } from "./bodies.js";
 const clients = new Set<any>();
 const MAX_CLIENTS = 50;
 
+let sseBridge: ((event: string, data: unknown) => void) | null = null;
+
+/** Electron has no TCP listener, so the shell forwards these events over IPC. */
+export function setSseBridge(fn: ((event: string, data: unknown) => void) | null) {
+  sseBridge = fn;
+}
+
 export function sendSSE(event: string, data: any) {
+  try { sseBridge?.(event, data); } catch { /* the HTTP clients still get the event */ }
   const payload = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
   for (const client of clients) {
     if (client.writableEnded) {

@@ -10,6 +10,9 @@ use rand::RngCore;
 use sha2::{Digest, Sha256};
 use zeroize::Zeroize;
 
+mod store;
+pub use store::RecordStore;
+
 pub fn derive_key(password: &str, salt: &[u8]) -> [u8; 32] {
     let params = Params::new(19 * 1024, 2, 1, Some(32)).expect("argon2 params");
     let argon = Argon2::new(Algorithm::Argon2id, Version::V0x13, params);
@@ -151,6 +154,20 @@ mod tests {
         let wrapped = provider.wrap_key(&key);
         assert_eq!(provider.unwrap_key(&wrapped).unwrap(), key);
         assert!(provider.unwrap_key(&wrapped[..wrapped.len() - 1]).is_err());
+    }
+
+    #[test]
+    fn encrypted_sqlite_round_trip_rejects_the_wrong_aad() {
+        let dir = std::env::temp_dir().join(format!("indexarc-vault-core-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("vault.db");
+        let store = RecordStore::create(&path, key()).unwrap();
+        store.put("note-1", "note:note-1", b"hello").unwrap();
+        assert_eq!(store.get("note-1", "note:note-1").unwrap(), b"hello");
+        assert!(store.get("note-1", "note:other").is_err());
+        drop(store);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

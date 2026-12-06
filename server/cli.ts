@@ -128,6 +128,25 @@ export function runtimeFile(): string {
   return process.env.INDEXARC_RUNTIME_FILE || path.join(cliStateDir(), "runtime.json");
 }
 
+export function writeRuntimePipe(pipePath: string) {
+  try {
+    const f = runtimeFile();
+    try {
+      const cur = JSON.parse(fs.readFileSync(f, "utf8"));
+      if (cur?.pid && cur.pid !== process.pid) {
+        process.kill(cur.pid, 0);
+        return;
+      }
+    } catch {
+      /* missing, unreadable, or its process is gone: take over */
+    }
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.writeFileSync(f, JSON.stringify({ pipe: pipePath, pid: process.pid, started_at: new Date().toISOString() }), { mode: 0o600 });
+  } catch {
+    /* the CLI falls back to INDEXARC_URL */
+  }
+}
+
 export function writeRuntimeFile(port: number, host: string) {
   try {
     const f = runtimeFile();

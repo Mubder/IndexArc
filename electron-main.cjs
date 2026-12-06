@@ -1,5 +1,8 @@
 // @ts-check
-const { app, BrowserWindow, Menu, MenuItem, dialog, ipcMain, Tray, nativeImage, shell, clipboard, ClipboardItem, safeStorage, globalShortcut } = require("electron");
+const { app, BrowserWindow, Menu, MenuItem, dialog, ipcMain, Tray, nativeImage, shell, clipboard, ClipboardItem, safeStorage, globalShortcut, protocol } = require("electron");
+protocol.registerSchemesAsPrivileged([
+  { scheme: "indexarc", privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true, stream: true } },
+]);
 const { spawn } = require("child_process");
 const { childEnv } = require("./shared/child-env.cjs");
 const path = require("path");
@@ -145,7 +148,11 @@ process.on("unhandledRejection", (e) => logCrash("unhandledRejection", e));
 /** @type {import("electron").UtilityProcess | null} */
 let serverProcess = null;
 let backendPort = 0; // reported by the server once it is listening
+let backendReady = false;
 let captureShortcutReady = false;
+/** @type {Map<number, { resolve: (value: any) => void, timer: NodeJS.Timeout }>} */
+const httpWaiters = new Map();
+let httpSeq = 0;
 const apiToken = crypto.randomBytes(32).toString("hex");
 /** @type {string | null} */
 let settingsKey = null;
@@ -938,6 +945,92 @@ let backendStopping = false;
 /** @type {number[]} */
 const backendCrashes = [];
 
+/**
+ * @param {string} method
+ * @param {string} url
+ * @param {Record<string, string>} headers
+ * @param {Buffer} body
+ */
+function callBackend(method, url, headers, body) {
+  return new Promise((resolve, reject) => {
+    if (!serverProcess) {
+      reject(new Error("vault server is not running"));
+      return;
+    }
+    const id = ++httpSeq;
+    const timer = setTimeout(() => {
+      httpWaiters.delete(id);
+      reject(new Error(`vault bridge timed out for ${method} ${url}`));
+    }, 60_000);
+    httpWaiters.set(id, { resolve, timer });
+    serverProcess.postMessage({
+      type: "http",
+      id,
+      method,
+      url,
+      headers,
+      body: body.length ? body.toString("base64") : "",
+    });
+  });
+}
+
+let protocolInstalled = false;
+function installAppProtocol() {
+  if (protocolInstalled) return;
+  protocolInstalled = true;
+  protocol.handle("indexarc", async (request) => {
+    const url = new URL(request.url);
+    /** @type {Record<string, string>} */
+    const headers = {};
+    request.headers.forEach((value, key) => { headers[key] = value; });
+    const raw = Buffer.from(await request.arrayBuffer());
+    try {
+      const result = await callBackend(request.method, `${url.pathname}${url.search}`, headers, raw);
+      const bytes = Buffer.from(String(result.body || ""), "base64");
+      const out = new Headers();
+      for (const [key, value] of Object.entries(result.headers || {})) {
+        if (key === "transfer-encoding" || key === "content-length") continue;
+        if (Array.isArray(value)) value.forEach((item) => out.append(key, String(item)));
+        else if (value != null) out.set(key, String(value));
+      }
+      return new Response(bytes, { status: Number(result.status) || 200, headers: out });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return new Response(JSON.stringify({ error: message }), {
+        status: 502,
+        headers: { "content-type": "application/json" },
+      });
+    }
+  });
+}
+
+/**
+ * @param {import("electron").BrowserWindow} window
+ * @param {boolean} docs
+ */
+async function verifyAndLoad(window, docs) {
+  if (window.isDestroyed()) return;
+  try {
+    const result = await callBackend("GET", "/api/ping", { accept: "application/json" }, Buffer.alloc(0));
+    const body = JSON.parse(Buffer.from(String(result.body || ""), "base64").toString("utf8"));
+    if (body.server_id !== expectedServerId()) {
+      dialog.showErrorBox(
+        "IndexArc — server verification failed",
+        "The vault server could not be verified. The application will close."
+      );
+      app.quit();
+      return;
+    }
+  } catch (error) {
+    console.error("[backend] identity check failed:", error);
+    app.quit();
+    return;
+  }
+  const target = docs ? "indexarc://app/?surface=docs" : "indexarc://app/";
+  window.loadURL(target);
+  if (!docs && !app.isPackaged) window.webContents.openDevTools({ mode: "detach" });
+}
+
 /** @param {number} preferredPort */
 function spawnBackend(preferredPort) {
   const { utilityProcess } = require("electron");
@@ -953,6 +1046,7 @@ function spawnBackend(preferredPort) {
     INDEXARC_DIST_DIR: distDir,
     INDEXARC_API_TOKEN: apiToken,
     INDEXARC_VERSION: app.getVersion(),
+    INDEXARC_NO_LISTEN: "1",
   };
   if (settingsKey) env.INDEXARC_SETTINGS_KEY = settingsKey;
   else delete env.INDEXARC_SETTINGS_KEY;
@@ -982,6 +1076,48 @@ function spawnBackend(preferredPort) {
 
   child.on("message", (msg) => {
     if (!msg || typeof msg !== "object") return;
+    if (msg.type === "http-result" && httpWaiters.has(msg.id)) {
+      const waiter = httpWaiters.get(msg.id);
+      httpWaiters.delete(msg.id);
+      if (waiter) {
+        clearTimeout(waiter.timer);
+        waiter.resolve(msg);
+      }
+      return;
+    }
+    if (msg.type === "sse" && msg.event) {
+      for (const win of [mainWindow, docWindow]) {
+        if (win && !win.isDestroyed()) win.webContents.send("server-event", { event: msg.event, data: msg.data });
+      }
+      return;
+    }
+    if (msg.type === "ready") {
+      backendReady = true;
+      installAppProtocol();
+      console.log("[backend] vault server ready without a TCP listener");
+      if (!captureShortcutReady) {
+        captureShortcutReady = true;
+        const accelerator = process.env.INDEXARC_CAPTURE_SHORTCUT || "CommandOrControl+Alt+Shift+I";
+        try {
+          globalShortcut.register(accelerator, () => {
+            void Promise.resolve(clipboard.readText()).then((text) => {
+              if (!text.trim()) return;
+              const body = Buffer.from(JSON.stringify({ text }));
+              void callBackend("POST", "/api/cli/capture", {
+                "content-type": "application/json",
+                "x-indexarc-token": apiToken,
+              }, body).catch(() => {});
+            });
+          });
+        } catch (err) {
+          console.error("[capture] shortcut failed", err);
+        }
+      }
+      if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents.getURL().startsWith("indexarc://")) {
+        void verifyAndLoad(mainWindow, false);
+      }
+      return;
+    }
     if (msg.type === "listening" && Number.isInteger(msg.port)) {
       const restarted = backendPort !== 0;
       backendPort = msg.port;
@@ -1015,13 +1151,14 @@ function spawnBackend(preferredPort) {
       }
       // After a crash restart, reload the window from the new instance.
       if (restarted && mainWindow && !mainWindow.isDestroyed()) {
-        pollServerAndLoad(`http://127.0.0.1:${backendPort}`, mainWindow);
+        void verifyAndLoad(mainWindow, false);
       }
     }
   });
 
   child.on("exit", (code) => {
     if (serverProcess === child) serverProcess = null;
+  backendReady = false;
     if (backendStopping || isQuiting) return;
     logCrash("backend-exit", new Error(`vault server exited with code ${code}`));
     // Restart a crashed server, but not in a loop: 3 crashes in a minute
@@ -1079,8 +1216,8 @@ function stopBackend(timeoutMs) {
  * @param {number} [attempts]
  */
 function waitForServerPort(window, attempts = 0) {
-  if (backendPort) {
-    pollServerAndLoad(`http://127.0.0.1:${backendPort}`, window);
+  if (backendReady) {
+    void verifyAndLoad(window, false);
     return;
   }
   if (attempts > 300) {
@@ -1467,12 +1604,12 @@ function openDocWindow(paths) {
 /** @param {Win} win @param {number} [attempts] */
 function loadDocWhenReady(win, attempts = 0) {
   if (win.isDestroyed()) return;
-  if (!backendPort) {
+  if (!backendReady) {
     if (attempts > 300) return;
     setTimeout(() => loadDocWhenReady(win, attempts + 1), 100);
     return;
   }
-  win.loadURL(`http://127.0.0.1:${backendPort}/?surface=docs`);
+  void verifyAndLoad(win, true);
 }
 
 /** @param {string} filePath */

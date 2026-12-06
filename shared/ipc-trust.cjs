@@ -14,6 +14,7 @@
 function isAppUrl(url, port) {
   try {
     const u = new URL(url);
+    if (u.protocol === "indexarc:" && u.hostname === "app") return true;
     return u.protocol === "http:" && (u.hostname === "127.0.0.1" || u.hostname === "localhost") && u.port === String(port);
   } catch {
     return false;
