@@ -28,10 +28,10 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 
 ## Phase 3 — text intelligence
 
-- [ ] **3.1 Intelligence service.** Editor-agnostic `src/lib/intelligence/TextIntelligenceService.ts`. Tab accepts, Ctrl/Cmd+Right accepts the next word, Escape dismisses. TipTap decorations and a CodeMirror ViewPlugin. Test: `npx vitest run src/lib/intelligence/accept.test.ts`.
-- [ ] **3.2 Dictionary worker.** `cspell-lib` EN+AR in a worker. Vault lexicon from app names, env keys, tags, and note titles, wiped on lock. Test: `npx vitest run src/lib/intelligence/lexicon.test.ts`.
-- [ ] **3.3 Ollama ghost text.** LRU, 150ms debounce, AbortController, FIM `suffix` for code, `think: false` for prose. Defaults: `qwen2.5-coder:1.5b` and `qwen3.5:0.8b`, with the installed local fallback when the tag is missing. Mock HTTP server for tests. Test: `npx vitest run src/lib/intelligence/ollamaGhost.test.ts`.
-- [ ] **3.4 Embeddings.** Batched `POST /api/embed`, incremental reindex, top-3 snippets, `ai_cloud_consent` gate, silent offline degrade. Test: `npx vitest run src/lib/intelligence/embed.test.ts`.
+- [x] **3.1 Intelligence service.** Editor-agnostic `src/lib/intelligence/TextIntelligenceService.ts`. Tab accepts, Ctrl/Cmd+Right accepts the next word, Escape dismisses. TipTap decorations and a CodeMirror ViewPlugin. Test: `npx vitest run src/lib/intelligence/accept.test.ts`.
+- [x] **3.2 Dictionary worker.** `cspell-lib` EN+AR in a worker. Vault lexicon from app names, env keys, tags, and note titles, wiped on lock. Test: `npx vitest run src/lib/intelligence/lexicon.test.ts`.
+- [x] **3.3 Ollama ghost text.** LRU, 150ms debounce, AbortController, FIM `suffix` for code, `think: false` for prose. Defaults: `qwen2.5-coder:1.5b` and `qwen3.5:0.8b`, with the installed local fallback when the tag is missing. Mock HTTP server for tests. Test: `npx vitest run src/lib/intelligence/ollamaGhost.test.ts`.
+- [x] **3.4 Embeddings.** Batched `POST /api/embed`, incremental reindex, top-3 snippets, `ai_cloud_consent` gate, silent offline degrade. Test: `npx vitest run src/lib/intelligence/embed.test.ts`.
 
 ## Phase 4 — i18n and power workflows
 
