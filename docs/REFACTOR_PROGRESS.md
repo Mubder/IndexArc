@@ -35,10 +35,10 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 
 ## Phase 4 — i18n and power workflows
 
-- [ ] **4.1 Arabic plurals.** Keep every key in `src/utils/i18n.ts`. Add ICU-style plural selection via `Intl.PluralRules` for the six Arabic forms, plus locale date and number formatters. Logical CSS where a physical side is currently hardcoded in editor chrome. `dir="auto"` on editor blocks. Test: `npx vitest run src/utils/i18n.plurals.test.ts`.
-- [ ] **4.2 Omnibar.** Ctrl/Cmd+K searches entries, env keys, applications, notes, files, and actions, with preview and shortcut hints. File: `src/components/CommandPaletteModal.tsx` evolved, or `src/components/omnibar/`. Test: `npx vitest run src/components/omnibar/`.
-- [ ] **4.3 Quick capture.** `globalShortcut` in `electron-main.cjs` and CLI `capture` into the unidentified triage inbox. Test: `npx vitest run server/cli.capture.test.ts`.
-- [ ] **4.4 Secret rotation.** Optional `expiresAt` on entries, expiring and expired badges, omnibar filter. Test: `npx vitest run server/hygiene.expiry.test.ts`.
+- [x] **4.1 Arabic plurals.** Keep every key in `src/utils/i18n.ts`. Add ICU-style plural selection via `Intl.PluralRules` for the six Arabic forms, plus locale date and number formatters. Logical CSS where a physical side is currently hardcoded in editor chrome. `dir="auto"` on editor blocks. Test: `npx vitest run src/utils/i18n.plurals.test.ts`.
+- [x] **4.2 Omnibar.** Ctrl/Cmd+K searches entries, env keys, applications, notes, files, and actions, with preview and shortcut hints. File: `src/components/CommandPaletteModal.tsx` evolved, or `src/components/omnibar/`. Test: `npx vitest run src/components/omnibar/`.
+- [x] **4.3 Quick capture.** `globalShortcut` in `electron-main.cjs` and CLI `capture` into the unidentified triage inbox. Test: `npx vitest run server/cli.capture.test.ts`.
+- [x] **4.4 Secret rotation.** Optional `expiresAt` on entries, expiring and expired badges, omnibar filter. Test: `npx vitest run server/hygiene.expiry.test.ts`.
 
 ## Phase 5 — typed IPC, no Express listener
 

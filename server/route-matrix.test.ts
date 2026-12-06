@@ -46,6 +46,7 @@ const POLICY: Record<string, Policy> = {
   "POST /api/cli/tokens/:id/revoke": "token+unlocked",
   "GET /api/cli/secret": "token+unlocked",
   "POST /api/cli/env": "token+unlocked",
+  "POST /api/cli/capture": "token+unlocked",
 
   // --- analyze ---
   "POST /api/analyze": "token+unlocked",

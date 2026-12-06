@@ -8,6 +8,7 @@ import type { VaultEntry } from "../types.js";
 import type { RouteContext } from "./types.js";
 import { validateBody } from "../request-body.js";
 import { BODIES } from "./bodies.js";
+import { captureRecord } from "../../shared/capture.js";
 
 // CLI access (R6.1). Mounted under /api/cli (in protectedPaths).
 //   Token management (/tokens*) — pairing token only (the app's own UI).
@@ -126,6 +127,14 @@ export function cliRoutes(ctx: RouteContext) {
     for (const e of picked) env[envKey(e.name)] = e.value;
     audit?.log("cli.env", `${who(req)}: ${Object.keys(env).length} secrets`);
     res.json({ env, count: Object.keys(env).length, missing });
+  });
+
+  r.post("/capture", validateBody(BODIES.cli["POST /capture"]), (req, res) => {
+    const draft = captureRecord(String(req.body?.text || ""));
+    if (!draft) return res.status(400).json({ error: "empty" });
+    const entry = store.createEntry(draft);
+    audit?.log("cli.capture", "unidentified triage");
+    res.json({ ok: true, id: entry.id, family: entry.family });
   });
 
   return r;

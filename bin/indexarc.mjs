@@ -177,6 +177,19 @@ async function main(argv) {
       console.log(`Connected to ${url}; token OK; vault unlocked.`);
       return EXIT.ok;
     }
+    case "capture": {
+      const typed = args._.join(" ").trim();
+      let text = typed;
+      if (!text && !process.stdin.isTTY) {
+        const chunks = [];
+        for await (const chunk of process.stdin) chunks.push(chunk);
+        text = Buffer.concat(chunks).toString("utf8").trim();
+      }
+      if (!text) throw new CliError("Usage: indexarc capture TEXT", EXIT.usage);
+      const data = await api(args.flags, "POST", "/api/cli/capture", { text });
+      console.log(data.id);
+      return EXIT.ok;
+    }
     case "get": {
       if (!args.flags.id && args._.length !== 1) throw new CliError("Usage: indexarc get NAME (or --id ID)", EXIT.usage);
       const q = args.flags.id ? `id=${encodeURIComponent(args.flags.id)}` : `name=${encodeURIComponent(args._[0])}`;

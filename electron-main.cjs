@@ -1,5 +1,5 @@
 // @ts-check
-const { app, BrowserWindow, Menu, MenuItem, dialog, ipcMain, Tray, nativeImage, shell, clipboard, ClipboardItem, safeStorage } = require("electron");
+const { app, BrowserWindow, Menu, MenuItem, dialog, ipcMain, Tray, nativeImage, shell, clipboard, ClipboardItem, safeStorage, globalShortcut } = require("electron");
 const { spawn } = require("child_process");
 const { childEnv } = require("./shared/child-env.cjs");
 const path = require("path");
@@ -145,6 +145,7 @@ process.on("unhandledRejection", (e) => logCrash("unhandledRejection", e));
 /** @type {import("electron").UtilityProcess | null} */
 let serverProcess = null;
 let backendPort = 0; // reported by the server once it is listening
+let captureShortcutReady = false;
 const apiToken = crypto.randomBytes(32).toString("hex");
 /** @type {string | null} */
 let settingsKey = null;
@@ -985,6 +986,33 @@ function spawnBackend(preferredPort) {
       const restarted = backendPort !== 0;
       backendPort = msg.port;
       console.log(`[backend] vault server listening on ${backendPort} (pid ${child.pid})`);
+      if (!captureShortcutReady) {
+        captureShortcutReady = true;
+        const accelerator = process.env.INDEXARC_CAPTURE_SHORTCUT || "CommandOrControl+Alt+Shift+I";
+        try {
+          globalShortcut.register(accelerator, () => {
+            void Promise.resolve(clipboard.readText()).then((text) => {
+            if (!text.trim() || !backendPort) return;
+            const body = JSON.stringify({ text });
+            const req = http.request({
+              hostname: "127.0.0.1",
+              port: backendPort,
+              path: "/api/cli/capture",
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "Content-Length": Buffer.byteLength(body),
+                "x-indexarc-token": apiToken,
+              },
+            });
+            req.on("error", () => {});
+            req.end(body);
+            });
+          });
+        } catch (err) {
+          console.error("[capture] shortcut failed", err);
+        }
+      }
       // After a crash restart, reload the window from the new instance.
       if (restarted && mainWindow && !mainWindow.isDestroyed()) {
         pollServerAndLoad(`http://127.0.0.1:${backendPort}`, mainWindow);

@@ -85,6 +85,7 @@ export const BODIES = {
     "POST /tokens": obj({ name: opt(s(200)), password: opt(PASSWORD) }),
     "POST /tokens/:id/revoke": anyBody,
     "POST /env": obj({ names: opt(strList(10_000, 256)), label: opt(s(200)), all: opt(z.boolean()), app: opt(s(APP)), env: opt(s(ENV)) }),
+    "POST /capture": obj({ text: opt(TEXT) }),
   },
   porting: {
     "POST /import/preview": obj({ content: opt(TEXT), filename: opt(s(1024)), format: opt(s(64)), passphrase: opt(PASSWORD) }),

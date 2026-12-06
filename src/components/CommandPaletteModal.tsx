@@ -4,6 +4,7 @@ import { VaultEntry, Tab, Settings } from "../types";
 import { getTranslation } from "../utils/i18n";
 import { useDialogA11y } from "../hooks/useDialogA11y";
 import { isArabicText, maskValue } from "../utils";
+import { rankOmnibar } from "./omnibar/rank";
 
 interface CommandPaletteModalProps {
   isOpen: boolean;
@@ -55,14 +56,17 @@ export const CommandPaletteModal: React.FC<CommandPaletteModalProps> = ({
   );
 
   const filteredEntries = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return entries.slice(0, 10);
-    return entries
-      .filter((e) => {
-        const blob = `${e.name} ${e.type} ${e.value} ${(e.labels || []).join(" ")}`.toLowerCase();
-        return blob.includes(q);
-      })
-      .slice(0, 15);
+    const ranked = rankOmnibar(entries.map((entry) => ({
+      id: entry.id,
+      title: entry.name,
+      kind: "entry" as const,
+      haystack: `${entry.type} ${entry.value} ${(entry.labels || []).join(" ")} ${entry.app || ""} ${entry.env || ""}`,
+    })), query);
+    const ids = new Set(ranked.map((item) => item.id));
+    return entries.filter((entry) => ids.has(entry.id)).sort((a, b) => {
+      const order = ranked.map((item) => item.id);
+      return order.indexOf(a.id) - order.indexOf(b.id);
+    });
   }, [entries, query]);
 
   const showNav = !query.trim();
