@@ -17,12 +17,14 @@ export type MarkdownEditorHandle = {
 };
 
 // The markdown string is the file. Crepe draws it and writes the same markdown back.
-export const MarkdownEditor = forwardRef<MarkdownEditorHandle, { value: string; onChange: (markdown: string) => void; onReady?: () => void }>(
-function MarkdownEditor({ value, onChange, onReady }, ref) {
+export const MarkdownEditor = forwardRef<MarkdownEditorHandle, { value: string; onChange: (markdown: string) => void; onReady?: () => void; readOnly?: boolean }>(
+function MarkdownEditor({ value, onChange, onReady, readOnly }, ref) {
   const host = useRef<HTMLDivElement>(null);
   const crepeRef = useRef<Crepe | null>(null);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+  const readOnlyRef = useRef(!!readOnly);
+  readOnlyRef.current = !!readOnly;
 
   useImperativeHandle(ref, () => ({
     selectMatch(query, nth, opts) {
@@ -124,7 +126,16 @@ function MarkdownEditor({ value, onChange, onReady }, ref) {
         if (ready) onChangeRef.current(markdown);
       });
     });
-    void crepe.create().then(() => { ready = true; onReady?.(); }).catch(() => { onReady?.(); });
+    void crepe.create().then(() => {
+      ready = true;
+      try {
+        crepe.editor.action((ctx) => {
+          const view = ctx.get(editorViewCtx);
+          view.setProps({ editable: () => !readOnlyRef.current });
+        });
+      } catch { /* view not ready */ }
+      onReady?.();
+    }).catch(() => { onReady?.(); });
     return () => {
       ready = false;
       crepeRef.current = null;

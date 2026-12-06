@@ -10,6 +10,7 @@ import { MarkdownEditor, type MarkdownEditorHandle } from "./MarkdownEditor";
 import { SourceEditor, type CaretInfo, type SourceEditorHandle } from "./SourceEditor";
 import { PdfViewer } from "./PdfViewer";
 import { findTextMatches, type FindOptions } from "./findText";
+import { VaultDocumentSurface } from "../components/surface/VaultDocumentSurface";
 
 interface OpenDoc {
   path: string;
@@ -78,6 +79,9 @@ export default function DocumentApp() {
   const [replaceOpen, setReplaceOpen] = useState(false);
   const [replaceQuery, setReplaceQuery] = useState("");
   const [findQuery, setFindQuery] = useState("");
+  const [editingPaths, setEditingPaths] = useState<Record<string, boolean>>({});
+  const editingRef = useRef(editingPaths);
+  editingRef.current = editingPaths;
   const [findCase, setFindCase] = useState(false);
   const [findRegex, setFindRegex] = useState(false);
   const [findAt, setFindAt] = useState(0);
@@ -216,6 +220,7 @@ export default function DocumentApp() {
   // Serialize writes so two overlapping saves cannot land on disk out of
   // order. The last successfully written text becomes the saved baseline.
   const write = useCallback((doc: OpenDoc, text: string): Promise<boolean> => {
+    if (!doc.editable || !editingRef.current[doc.path]) return Promise.resolve(false);
     const job = writeChain.current.then(async () => {
       const res = await window.electronAPI?.writeDocFile?.(doc.path, text);
       if (!res?.ok) {
@@ -234,7 +239,7 @@ export default function DocumentApp() {
   // holds on-disk edits too, so write them synchronously before exit.
   useEffect(() => {
     const flush = () => {
-      const dirty = docsRef.current.filter((d) => d.editable && d.text !== d.savedText);
+      const dirty = docsRef.current.filter((d) => d.editable && editingRef.current[d.path] && d.text !== d.savedText);
       for (const d of dirty) {
         try { window.electronAPI?.writeDocFileSync?.(d.path, d.text); } catch { /* best effort */ }
       }
@@ -305,7 +310,7 @@ export default function DocumentApp() {
   };
 
   const updateText = (text: string, record = true) => {
-    if (!current || !current.editable) return;
+    if (!current || !current.editable || !editingRef.current[current.path]) return;
     if (record) {
       const h = histRef.current[current.path] ?? { undo: [], redo: [] };
       h.undo.push(current.text);
@@ -596,6 +601,17 @@ export default function DocumentApp() {
             <div className="font-medium truncate">{current.name}</div>
             <div className="truncate" style={{ color: "var(--text-muted)" }}>{current.path}</div>
           </div>
+          <VaultDocumentSurface
+            name={current.name}
+            path={current.path}
+            formatLabel={current.ext.replace(".", "") || "text"}
+            text={current.text}
+            lens={mode}
+            onLens={current.editable && (current.ext === ".md" || current.ext === ".markdown") ? (next) => { setMode(next); setRichReady(false); setFindOpen(false); setReplaceOpen(false); } : undefined}
+            canEdit={current.editable}
+            editing={!!editingPaths[current.path]}
+            onEnableEditing={() => setEditingPaths((prev) => ({ ...prev, [current.path]: true }))}
+          />
           <span style={{ color: current.editable ? (current.text === current.savedText ? "var(--emerald)" : "var(--amber)") : "var(--text-muted)" }}>
             {current.editable ? (current.text === current.savedText ? t("docs_saved") : t("docs_unsaved")) : t("docs_readonly")}
           </span>
@@ -697,6 +713,7 @@ export default function DocumentApp() {
                 ref={mdRef}
                 key={`${current.path}:${mode}:${docEpoch}`}
                 value={current.text}
+                readOnly={!editingPaths[current.path]}
                 onChange={(markdown) => updateText(markdown, false)}
                 onReady={() => setRichReady(true)}
               />
@@ -712,6 +729,7 @@ export default function DocumentApp() {
                 key={`${current!.path}:${mode}:${docEpoch}`}
                 value={current!.text}
                 ext={current!.ext}
+                readOnly={!editingPaths[current!.path]}
                 normalizePaste={current!.ext === ".txt" || current!.ext === ".text" || (isMarkdown(current!.ext) && mode === "source")}
                 copyBlockLabel={isMarkdown(current!.ext) || current!.ext === ".txt" || current!.ext === ".text" ? t("docs_copy") : undefined}
                 copyBlockCopiedLabel={t("docs_copied")}

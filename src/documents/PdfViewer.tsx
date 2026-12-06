@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import * as pdfjs from "pdfjs-dist";
+import { pdfLoadOptions } from "./sandbox/parserProtocol";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 
 // The worker is copied to dist/ by scripts/copy-pdf-worker.cjs and served by
@@ -27,7 +28,7 @@ export function PdfViewer({ base64, name }: { base64: string; name: string }) {
         const binary = atob(base64);
         const bytes = new Uint8Array(binary.length);
         for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        const loading = pdfjs.getDocument({ data: bytes });
+        const loading = pdfjs.getDocument(pdfLoadOptions(bytes));
         doc = await loading.promise;
         if (cancelled) return;
         setPages(doc.numPages);

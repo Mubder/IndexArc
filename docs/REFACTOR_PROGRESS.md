@@ -21,10 +21,10 @@ Baseline Vitest: `npx vitest run` exit 0. 67 files, 461 tests passed (9.42s).
 ## Phase 2 — VaultDocumentSurface and parser sandbox
 
 - [x] **2.1 Markdown migration.** Idempotent HTML-to-CommonMark converter. Highlights become `==highlight==`. Underline and text color retire with an explicit loss report, not silent deletion of the words. Strikethrough maps to `~~ ~~`. Pre-migration snapshot hook. Files: `src/lib/noteMarkdown.ts` (replaces the HTML-only path in `src/lib/noteHtml.ts` for storage). Test: `npx vitest run src/lib/noteMarkdown.test.ts`.
-- [ ] **2.2 Surface shell.** `src/components/surface/VaultDocumentSurface.tsx` powers Scratchpad and `src/documents/DocumentApp.tsx`: breadcrumbs, format pill, line/word/character counts, find/replace, copy-block, Rich lens (TipTap) and Source lens (CodeMirror 6). External files stay read-only until "Enable disk editing". Test: `npx vitest run src/components/surface/`.
-- [ ] **2.3 CodeMirror in rich notes.** TipTap NodeView around CodeMirror 6 for fenced code. Test: `npx vitest run src/components/surface/codeBlockView.test.tsx`.
-- [ ] **2.4 Wikilinks.** Parse `[[Note Title]]`, autocomplete, click-to-open, backlinks panel. Test: `npx vitest run src/components/surface/wikilinks.test.ts`.
-- [ ] **2.5 Binary sandbox.** PDF.js (`isEvalSupported: false`), Mammoth, and ExcelJS in a worker plus sandbox iframe. CSP `default-src 'none'`. Structured `postMessage` only. No `window.api`. Extract-text action writes a vault note, never the source file. Test: `npx vitest run src/documents/sandbox/`.
+- [x] **2.2 Surface shell.** `src/components/surface/VaultDocumentSurface.tsx` powers Scratchpad and `src/documents/DocumentApp.tsx`: breadcrumbs, format pill, line/word/character counts, find/replace, copy-block, Rich lens (TipTap) and Source lens (CodeMirror 6). External files stay read-only until "Enable disk editing". Test: `npx vitest run src/components/surface/`.
+- [x] **2.3 CodeMirror in rich notes.** TipTap NodeView around CodeMirror 6 for fenced code. Test: `npx vitest run src/components/surface/codeBlockView.test.tsx`.
+- [x] **2.4 Wikilinks.** Parse `[[Note Title]]`, autocomplete, click-to-open, backlinks panel. Test: `npx vitest run src/components/surface/wikilinks.test.ts`.
+- [x] **2.5 Binary sandbox.** PDF.js (`isEvalSupported: false`), Mammoth, and ExcelJS in a worker plus sandbox iframe. CSP `default-src 'none'`. Structured `postMessage` only. No `window.api`. Extract-text action writes a vault note, never the source file. Test: `npx vitest run src/documents/sandbox/`.
 
 ## Phase 3 — text intelligence
 

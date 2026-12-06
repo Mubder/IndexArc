@@ -457,7 +457,7 @@ export const ScratchpadTab: React.FC<{ settings: Settings | null }> = ({ setting
       handleOpenRevisions, handleProofread, handleRephrase, handleSaveNote, handleSaveSecret: openSaveToApp,
       handleSaveToApp: saveNoteToApp, handleSmartSplitParagraphs, handleUndoRephrase, hasSecret, noteOverflows,
       openCompare, openRescue, recordSnapshot, rephraseUndo, setContextMenu, setGhostCompletion, setSlashOpen,
-      setStyle, slashOpen, style, togglePredictions, triggerAutocomplete,
+      setStyle, slashOpen, style, togglePredictions, triggerAutocomplete, openNote: setActiveId,
     });
     useVaultTrustStore.getState().publish({
       activeIsPinned, activeIsProtected, setProtectConfirmInput, setProtectError, setProtectModal, togglePin,

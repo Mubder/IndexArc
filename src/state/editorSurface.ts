@@ -17,7 +17,7 @@ export type WorkspaceUiData = Pick<EditorPanelProps,
   | "hasSecret" | "noteOverflows" | "openCompare" | "openRescue" | "recordSnapshot" | "rephraseUndo"
   | "setContextMenu" | "setGhostCompletion" | "setSlashOpen" | "setStyle" | "slashOpen" | "style"
   | "togglePredictions" | "triggerAutocomplete"
->;
+> & { openNote?: (id: string) => void };
 
 export type VaultTrustData = Pick<EditorPanelProps,
   | "activeIsPinned" | "activeIsProtected" | "setProtectConfirmInput" | "setProtectError" | "setProtectModal" | "togglePin"

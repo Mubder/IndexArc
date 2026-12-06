@@ -16,6 +16,8 @@ import { CursorMenu } from "./CursorMenu";
 import { NoteToolbar } from "./NoteToolbar";
 import { EditorContent } from "@tiptap/react";
 import { useDocumentSurfaceStore, useVaultTrustStore, useWorkspaceUiStore } from "../../state/editorSurface";
+import { VaultDocumentSurface } from "../surface/VaultDocumentSurface";
+import { BacklinksPanel } from "../surface/BacklinksPanel";
 
 export interface EditorPanelProps {
   active: ScratchTab;
@@ -107,7 +109,7 @@ export function EditorPanel() {
     noteOverflows, onContextMenu, onKeyDown, openCompare, openRescue, recordSnapshot, rephraseUndo, scrollEditor,
     setContent, setContextMenu, setGhostCompletion, setProtectConfirmInput, setProtectError, setProtectModal,
     setSlashOpen, setStyle, settings, shellRef, slashOpen, spellRects, statusMsg, style, t, tabs, tiptap,
-    togglePin, togglePredictions, triggerAutocomplete, formatBar,
+    togglePin, togglePredictions, triggerAutocomplete, formatBar, openNote,
   } = ready;
   const noteActions = (
     <NoteToolbar
@@ -161,6 +163,22 @@ export function EditorPanel() {
             {statusMsg}
           </p>
         )}
+        <VaultDocumentSurface
+          name={active?.title || "Note"}
+          formatLabel="note"
+          text={tiptap && !tiptap.isDestroyed ? tiptap.getText() : htmlToPlainText(active?.content || "")}
+          lens="rich"
+          canEdit
+          editing
+        />
+        <BacklinksPanel
+          notes={tabs.map((tab) => ({ title: tab.title, content: htmlToPlainText(tab.content || "") }))}
+          title={active?.title || ""}
+          onOpen={(title) => {
+            const match = tabs.find((tab) => tab.title === title);
+            if (match && openNote) openNote(match.id);
+          }}
+        />
 
         <div
           ref={shellRef}
