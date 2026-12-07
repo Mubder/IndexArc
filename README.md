@@ -1,7 +1,7 @@
-# IndexArc Vault 2.0
+# IndexArc — portable local vault + AI assistant
 
 <p align="center">
-  <strong>Ultra-Secure, Portable AI Personal Vault & Intelligence Assistant</strong>
+  <strong>Ultra-Secure, Portable Local Vault + AI Assistant</strong>
 </p>
 
 <p align="center">
@@ -21,9 +21,9 @@
 
 ## Executive Overview
 
-**IndexArc** is a zero-telemetry, portable personal vault and AI intelligence suite built for developers, engineers, and power users. It provides an all-in-one environment to store, organize, query, and refine sensitive API keys, tokens, environment configs, shell commands, and notes.
+**IndexArc** is a zero-telemetry, portable personal vault and AI intelligence suite built for developers, engineers, operators, and power users. It provides an all-in-one environment to store, organize, query, and refine sensitive API keys, tokens, secrets, environment configs, shell commands, notes, applications, and private knowledge.
 
-Unlike cloud password managers or traditional note apps, **IndexArc runs 100% locally** and stores all vault data next to the executable in a portable directory structure (`data/` + `config/`). You can copy the entire folder onto a USB stick and run it on any computer without leaving traces in system directories or requiring administrator privileges.
+Unlike cloud password managers or traditional note apps, **IndexArc keeps vault data local** and stores it next to the executable in a portable directory structure (`data/` + `config/`). Cloud AI providers are optional; they receive processed content only after the user configures a provider and gives cloud consent. You can copy the entire folder onto a USB stick and run it on any computer without leaving traces in system directories or requiring administrator privileges.
 
 ---
 
