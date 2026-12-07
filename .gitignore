@@ -37,3 +37,8 @@ test-results/
 
 # Generated in CI by scripts/azure-sign-config.mjs
 electron-builder.azure.json
+
+.projectmem/events.jsonl
+.projectmem/watch.pid
+.projectmem/watch.log
+.projectmem/structure.json
