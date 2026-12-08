@@ -14,6 +14,22 @@ crates/**/target/
 backups/
 .env
 .env.*
+!.env.example
+*.env
+.envrc
+# Credential/key material — defense in depth (audit: keep out of public repo)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+id_rsa*
+id_ed25519*
+credentials.json
+service-account*.json
+google-services.json
+key.properties
 
 # OS / editor / agent (per-developer tooling — not project code)
 .DS_Store
@@ -38,7 +54,9 @@ test-results/
 # Generated in CI by scripts/azure-sign-config.mjs
 electron-builder.azure.json
 
-.projectmem/events.jsonl
-.projectmem/watch.pid
-.projectmem/watch.log
-.projectmem/structure.json
+# Agent memory is per-developer tooling, never public project code
+/.projectmem/
+# Design source master (icon.png/icon.ico in assets/ are the shipped assets)
+/assets/logo-source.png
+# Stray third-party tool artifact (Google AI Studio), not project code
+/assets/.aistudio/

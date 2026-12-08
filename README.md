@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/banner.png" alt="IndexArc Banner" width="100%" error="true" />
+  <img src="docs/screenshots/v2.1.0/01-home-dark.png" alt="IndexArc vault home screen" width="100%" />
 </p>
 
 <p align="center">
