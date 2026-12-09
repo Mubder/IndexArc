@@ -11,6 +11,8 @@ config/
 logs/
 tmp/
 crates/**/target/
+# Built from source by scripts/build-native.mjs — never track the binary
+/native/*.node
 backups/
 .env
 .env.*
