@@ -129,7 +129,7 @@ jobs:
       - name: Upload unsigned app
         id: upload-unsigned-app
         if: env.SIGN_SIGNPATH == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signpath-input-app
           path: dist-desktop/win-unpacked/
@@ -161,7 +161,7 @@ jobs:
       - name: Upload unsigned installers
         id: upload-unsigned-installers
         if: env.SIGN_SIGNPATH == 'true'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signpath-input-installers
           path: |
@@ -198,7 +198,7 @@ jobs:
 
       - name: Upload SBOM
         if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: IndexArc-SBOM
           path: sbom.cdx.json
@@ -206,7 +206,7 @@ jobs:
 
       - name: Locate and Upload Windows Artifacts
         if: matrix.os == 'windows-latest'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: IndexArc-Windows-Builds
           path: |
@@ -217,7 +217,7 @@ jobs:
 
       - name: Locate and Upload macOS Artifacts
         if: matrix.os == 'macos-latest'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: IndexArc-macOS-Builds
           path: |
@@ -227,7 +227,7 @@ jobs:
 
       - name: Locate and Upload Linux Artifacts
         if: matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: IndexArc-Linux-Builds
           path: |
